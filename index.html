@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- APP_VERSION: 2026-12-22.1 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -388,6 +389,32 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const APP_VERSION="2026-12-22.1";
+// Auto-update: GitHub Pages/browser caches can serve a stale copy after an
+// update. Fetch a fresh copy in the background; if its version differs,
+// reload once to the clean URL (guard prevents reload loops).
+(function checkForUpdate(){
+  try{
+    if(!/^https?:$/.test(location.protocol)||!navigator.onLine)return;
+    const url=location.href;
+    if(/access_token|refresh_token|type=recovery|type=signup|code=/.test(url))return; // never disturb Supabase auth redirects
+    setTimeout(async()=>{
+      try{
+        const u=new URL(location.pathname,location.origin);
+        u.searchParams.set("_v",Date.now().toString());
+        const res=await fetch(u.toString(),{cache:"no-store"});
+        if(!res.ok)return;
+        const text=await res.text();
+        const m=text.match(/APP_VERSION\s*=\s*"([^"]+)"/);
+        if(!m)return;
+        if(m[1]===APP_VERSION){sessionStorage.removeItem("ftUpdateReload");return;}
+        if(sessionStorage.getItem("ftUpdateReload")===m[1])return;
+        sessionStorage.setItem("ftUpdateReload",m[1]);
+        location.replace(location.origin+location.pathname);
+      }catch(e){/* fail silently */}
+    },2500);
+  }catch(e){/* fail silently */}
+})();
 // ============================================================
 // SUPABASE CONFIG — paste your own project's values here.
 // Supabase dashboard → Project Settings → API:
