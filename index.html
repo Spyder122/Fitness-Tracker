@@ -2,25 +2,112 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fitness Tracker</title>
 <style>
-  :root{color-scheme:dark;--bg:#000;--card:#161616;--line:#2a2a2a;--text:#f5f5f5;--muted:#a3a3a3;--green:#4ade80;--coral:#fb7185;--blue:#38bdf8;--amber:#fbbf24}
-  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-  main{max-width:760px;margin:0 auto;padding:20px 16px 48px}h1{margin:4px 0 2px;font-size:28px}h2{font-size:17px;margin:0 0 12px}
-  .sub{color:var(--muted);margin:0 0 18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
-  .big{font-size:34px;font-weight:750}.label{color:var(--muted);font-size:13px}.bar{height:8px;background:#262626;border-radius:99px;overflow:hidden;margin-top:8px}
-  .bar i{display:block;height:100%;background:var(--green);width:0}.bar.protein i{background:var(--coral)}.bar.carbs i{background:var(--amber)}.bar.fat i{background:var(--blue)}
-  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}input,select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#0a0a0a;color:var(--text);font-size:16px}
-  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}button{border:0;border-radius:11px;padding:12px 16px;background:var(--green);color:#052e12;font-weight:700;font-size:15px;cursor:pointer;margin-top:14px}
-  button.secondary{background:#262626;color:var(--text)}ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
-  li:last-child{border-bottom:0}.muted{color:var(--muted);font-size:13px}.del{background:none;color:var(--coral);margin:0;padding:2px 6px}
-  .hidden{display:none!important}.notice{border:1px solid var(--amber);border-radius:12px;padding:12px;color:var(--text);background:#1a1405}
-  .btnrow{display:flex;flex-wrap:wrap;gap:10px}.btnrow button{flex:1;min-width:130px}button:disabled{opacity:.55;cursor:wait}
-  .linkbtn{background:none;color:var(--blue);padding:6px 2px;margin-top:8px;font-weight:600}
-  .announcement{border-color:var(--green);background:#0a1a0f}.announcement h2{color:var(--green)}.announcement p{margin:0}
-  @media(max-width:520px){.row{grid-template-columns:1fr}}
+  :root{color-scheme:dark;--bg:#000;--card:#151515;--card2:#1b1b1f;--line:#2c2c33;--text:#f5f7fa;--muted:#b6bcc7;
+    --green:#4ade80;--teal:#2dd4bf;--coral:#fb7185;--orange:#fb923c;--blue:#38bdf8;--amber:#fbbf24;--violet:#a78bfa;--pink:#f472b6}
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden;
+    background:
+      radial-gradient(900px 500px at 0% -10%,rgba(45,212,191,.16),transparent 60%),
+      radial-gradient(900px 500px at 100% 0%,rgba(167,139,250,.14),transparent 60%),
+      radial-gradient(700px 500px at 50% 110%,rgba(251,146,60,.08),transparent 60%),
+      var(--bg)}
+  /* ---- layout grid: 12 columns, sections span per breakpoint ---- */
+  main{width:100%;max-width:1400px;margin:0 auto;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));
+    gap:14px;padding:22px clamp(14px,3vw,36px) calc(40px + env(safe-area-inset-bottom))}
+  main>*{grid-column:span 12;min-width:0}
+  h1{margin:4px 0 2px;font-size:clamp(28px,4vw,42px);letter-spacing:-.02em;
+    background:linear-gradient(92deg,var(--green),var(--teal) 45%,var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+  h2{font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  h2::before{content:"";width:9px;height:9px;border-radius:3px;background:linear-gradient(135deg,var(--green),var(--teal));flex:none}
+  .sub{color:var(--muted);margin:0;font-size:15px;max-width:72ch}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .card{position:relative;background:linear-gradient(160deg,var(--card2),var(--card) 55%);border:1px solid var(--line);
+    border-radius:18px;padding:18px;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden}
+  .card::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--green),var(--teal),transparent)}
+  .card.water::before{background:linear-gradient(90deg,var(--blue),var(--teal),transparent)}
+  .card.exercise::before{background:linear-gradient(90deg,var(--orange),var(--coral),transparent)}
+  .card.addfood::before{background:linear-gradient(90deg,var(--violet),var(--pink),transparent)}
+  .card.barcode::before{background:linear-gradient(90deg,var(--pink),var(--amber),transparent)}
+  .card.diary::before{background:linear-gradient(90deg,var(--amber),var(--orange),transparent)}
+  .card.weight::before{background:linear-gradient(90deg,var(--teal),var(--blue),transparent)}
+  .card.goals::before{background:linear-gradient(90deg,var(--violet),var(--blue),transparent)}
+  .card.auth::before{background:linear-gradient(90deg,var(--blue),var(--violet),transparent)}
+  .addfood h2::before{background:linear-gradient(135deg,var(--violet),var(--pink))}
+  .barcode h2::before{background:linear-gradient(135deg,var(--pink),var(--amber))}
+  .diary h2::before{background:linear-gradient(135deg,var(--amber),var(--orange))}
+  .weight h2::before{background:linear-gradient(135deg,var(--teal),var(--blue))}
+  .goals h2::before{background:linear-gradient(135deg,var(--violet),var(--blue))}
+  .auth h2::before{background:linear-gradient(135deg,var(--blue),var(--violet))}
+  .big{font-size:clamp(30px,3.4vw,44px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+  .calories .big{background:linear-gradient(92deg,var(--green),var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .water .big{color:var(--blue)} .exercise .big{color:var(--orange)}
+  .label{color:var(--muted);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+  .bar{height:10px;background:#26262c;border-radius:99px;overflow:hidden;margin-top:7px}
+  .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--green),var(--teal));transition:width .4s ease}
+  .bar.protein i{background:linear-gradient(90deg,var(--coral),var(--pink))}
+  .bar.carbs i{background:linear-gradient(90deg,var(--amber),var(--orange))}
+  .bar.fat i{background:linear-gradient(90deg,var(--blue),var(--violet))}
+  #macros label{margin-top:14px;color:var(--text);font-weight:600}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}
+  input,select{width:100%;min-height:48px;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:#0a0a0c;color:var(--text);font-size:16px}
+  input:focus,select:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:transparent}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  button{border:0;border-radius:12px;min-height:48px;padding:12px 18px;font-weight:700;font-size:15px;cursor:pointer;margin-top:14px;
+    background:linear-gradient(92deg,var(--green),var(--teal));color:#04240f;box-shadow:0 6px 18px rgba(45,212,191,.22)}
+  button:hover{filter:brightness(1.07)} button:active{transform:translateY(1px)}
+  button.secondary{background:#26262e;color:var(--text);border:1px solid var(--line);box-shadow:none}
+  .water button.secondary{border-color:rgba(56,189,248,.5);color:var(--blue)}
+  .exercise button.secondary{border-color:rgba(251,146,60,.5);color:var(--orange)}
+  ul{list-style:none;padding:0;margin:0}
+  li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+  li:last-child{border-bottom:0} li strong{color:var(--amber)}
+  .muted{color:var(--muted);font-size:13px;line-height:1.5}
+  .del{background:none;color:var(--coral);margin:0;padding:6px 10px;min-height:40px;box-shadow:none}
+  .hidden{display:none!important}
+  .notice{border:1px solid var(--amber);border-radius:12px;padding:12px;color:var(--text);background:rgba(251,191,36,.08)}
+  .btnrow{display:flex;flex-wrap:wrap;gap:10px}.btnrow button{flex:1;min-width:140px}
+  button:disabled{opacity:.55;cursor:wait}
+  .linkbtn{background:none;color:var(--blue);padding:8px 2px;margin-top:8px;font-weight:600;box-shadow:none;min-height:40px}
+  .announcement{border-color:rgba(74,222,128,.55);background:linear-gradient(160deg,rgba(74,222,128,.14),var(--card) 60%)}
+  .announcement h2{color:var(--green)} .announcement p{margin:0}
+
+  /* ---- tablet ---- */
+  @media(min-width:641px) and (max-width:1024px){
+    .calories{grid-column:span 12} .stats{grid-column:span 12}
+    .addfood{grid-column:span 7} .barcode{grid-column:span 5}
+    .diary{grid-column:span 7} .weight{grid-column:span 5}
+    #macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 22px}
+    .goals .row,#profileCard .row{grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
+  /* ---- laptop / desktop: fill the screen ---- */
+  @media(min-width:1025px){
+    main{gap:18px;padding-top:30px}
+    .auth{grid-column:span 12} .auth .row{grid-template-columns:1fr 1fr;max-width:760px}
+    .auth .btnrow{max-width:760px}
+    .calories{grid-column:span 7} .stats{grid-column:span 5;grid-template-columns:1fr 1fr}
+    .addfood{grid-column:span 7} .barcode{grid-column:span 5}
+    .diary{grid-column:span 7} .weight{grid-column:span 5}
+    .goals{grid-column:span 12}
+    #macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 26px}
+    .goals .row{grid-template-columns:repeat(6,minmax(0,1fr))}
+    #profileCard .row{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .card{padding:22px}
+  }
+  /* ---- phone: edge-to-edge single column ---- */
+  @media(max-width:640px){
+    main{gap:12px;padding:16px max(12px,env(safe-area-inset-left)) calc(32px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right))}
+    .row{grid-template-columns:1fr}
+    .grid{grid-template-columns:1fr}
+    .card{padding:16px;border-radius:16px}
+    .btnrow button{min-width:0}
+    button{width:auto}
+    .card>button{width:100%}
+    .btnrow button{width:auto}
+  }
 </style>
 </head>
 <body>
@@ -28,7 +115,7 @@
   <h1>Fitness Tracker</h1>
   <p class="sub">Food, macros, water, exercise and weight — log in to sync your diary across devices, or keep using it as a guest on this device.</p>
 
-  <section class="card" id="authCard">
+  <section class="card auth" id="authCard">
     <h2>Account</h2>
     <p class="muted" id="authStatus">Checking sign-in…</p>
     <div id="authSetupNote" class="notice hidden">Accounts are not set up yet: this copy is running in guest mode and saving only in this browser. To enable sign-up and sync, add your Supabase project URL and anon key in the config at the top of the script in <code>index.html</code> (see README).</div>
@@ -120,23 +207,23 @@
     </div>
   </section>
 
-  <section class="card">
+  <section class="card calories">
     <div class="label">Calories remaining today</div>
     <div class="big" id="remaining">–</div>
     <div class="muted" id="equation"></div>
     <div id="macros"></div>
   </section>
 
-  <section class="grid">
-    <div class="card"><div class="label">Water</div><div class="big" id="water">0 ml</div>
+  <section class="grid stats">
+    <div class="card water"><div class="label">Water</div><div class="big" id="water">0 ml</div>
       <button class="secondary" onclick="addWater(250)">+ 250 ml glass</button></div>
-    <div class="card"><div class="label">Exercise burned</div><div class="big" id="burned">0 kcal</div>
+    <div class="card exercise"><div class="label">Exercise burned</div><div class="big" id="burned">0 kcal</div>
       <label>Activity</label><select id="exercise"><option value="10">Running</option><option value="7">Cycling</option><option value="6">Weight training</option><option value="4">Walking</option></select>
       <label>Minutes</label><input id="minutes" type="number" min="1" value="30">
       <button class="secondary" onclick="addExercise()">Log exercise</button></div>
   </section>
 
-  <section class="card">
+  <section class="card addfood">
     <h2>Add food</h2>
     <label>Search foods</label><input id="search" placeholder="Try roti, chicken, oats…" oninput="renderFoods()">
     <label>Food (per serving)</label><select id="food"></select>
@@ -150,7 +237,7 @@
     <button class="secondary" onclick="quickAdd()">Quick add</button>
   </section>
 
-  <section class="card">
+  <section class="card barcode">
     <h2>Barcode lookup</h2>
     <p class="muted">Enter the number under a packaged food's barcode. Product data comes from Open Food Facts; check the label before logging.</p>
     <label>Barcode</label><input id="barcode" inputmode="numeric" placeholder="e.g. 3017620422003">
@@ -160,16 +247,16 @@
     <p class="muted" id="barcodeStatus"></p>
   </section>
 
-  <section class="card"><h2>Today's diary</h2><ul id="diary"></ul></section>
+  <section class="card diary"><h2>Today's diary</h2><ul id="diary"></ul></section>
 
-  <section class="card">
+  <section class="card weight">
     <h2>Weight</h2>
     <div class="row"><input id="weight" type="number" step="0.1" min="20" placeholder="Weight in kg">
     <button class="secondary" style="margin-top:0" onclick="addWeight()">Log weight</button></div>
     <ul id="weights" style="margin-top:10px"></ul>
   </section>
 
-  <section class="card">
+  <section class="card goals">
     <h2>Daily goals</h2>
     <div class="row">
       <div><label>Calories (kcal)</label><input id="gKcal" type="number"></div>
@@ -293,7 +380,7 @@ function render(){
   $("remaining").textContent=Math.round(g.kcal-t.kcal+d.burned)+" kcal";
   $("equation").textContent=`Goal ${g.kcal} − food ${Math.round(t.kcal)} + exercise ${d.burned}`;
   $("macros").innerHTML=[["Protein",t.protein,g.protein,"protein"],["Carbs",t.carbs,g.carbs,"carbs"],["Fat",t.fat,g.fat,"fat"]]
-    .map(([n,v,goal,c])=>`<label>${n}: ${Math.round(v)} / ${goal} g</label><div class="bar ${c}"><i style="width:${Math.min(100,v/goal*100)}%"></i></div>`).join("");
+    .map(([n,v,goal,c])=>`<div class="macro"><label>${n}: ${Math.round(v)} / ${goal} g</label><div class="bar ${c}"><i style="width:${Math.min(100,v/goal*100)}%"></i></div></div>`).join("");
   $("water").textContent=d.water+" ml"; $("burned").textContent=d.burned+" kcal";
   $("diary").innerHTML=d.entries.length?d.entries.map((e,i)=>
     `<li><span><strong>${esc(e.meal)}</strong> · ${esc(e.name)}<br><span class="muted">${Math.round(e.kcal)} kcal · ${Math.round(e.protein)}g protein</span></span>
