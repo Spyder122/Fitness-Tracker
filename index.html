@@ -19,6 +19,7 @@
   .hidden{display:none!important}.notice{border:1px solid var(--amber);border-radius:12px;padding:12px;color:var(--text);background:#1a1405}
   .btnrow{display:flex;flex-wrap:wrap;gap:10px}.btnrow button{flex:1;min-width:130px}button:disabled{opacity:.55;cursor:wait}
   .linkbtn{background:none;color:var(--blue);padding:6px 2px;margin-top:8px;font-weight:600}
+  .announcement{border-color:var(--green);background:#0a1a0f}.announcement h2{color:var(--green)}.announcement p{margin:0}
   @media(max-width:520px){.row{grid-template-columns:1fr}}
 </style>
 </head>
@@ -107,6 +108,15 @@
       </div>
       <button onclick="saveProfile()">Save and start tracking</button>
       <button class="linkbtn" onclick="backToOnboardForm()">← Back to calculator</button>
+    </div>
+  </section>
+
+  <section class="card announcement hidden" id="profileAnnouncement" role="status">
+    <h2>New: goals calculated for you</h2>
+    <p class="muted">You can now enter your age, weight, height and activity level, and the app will calculate your daily calories and macros for you.</p>
+    <div class="btnrow">
+      <button onclick="tryProfileGoals()">Try it</button>
+      <button class="secondary" onclick="dismissProfileAnnouncement()">Dismiss</button>
     </div>
   </section>
 
@@ -208,7 +218,7 @@ const FOODS=[
 const today=()=>new Date().toISOString().slice(0,10);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const defaultState=()=>({goals:{kcal:2000,protein:120,carbs:250,fat:65,water:3000,weight:""},profile:null,days:{},weights:[],customFoods:[]});
+const defaultState=()=>({goals:{kcal:2000,protein:120,carbs:250,fat:65,water:3000,weight:""},profile:null,announcements:{},days:{},weights:[],customFoods:[]});
 const GUEST_KEY="fitnessTrackerV1";
 const loadLocal=key=>{try{return JSON.parse(localStorage.getItem(key)||"null");}catch(e){return null;}};
 const guestFresh=!loadLocal(GUEST_KEY);
@@ -223,6 +233,9 @@ const supabaseConfigured=SUPABASE_URL.startsWith("https://")&&SUPABASE_ANON_KEY.
 const sb=(supabaseConfigured&&window.supabase)?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 
 let syncTimer=null, suppressSync=false;
+// True only once a previously saved state (account row or existing guest
+// diary) has loaded — new users in onboarding never see the announcement.
+let profileAnnouncementEligible=false;
 function setSyncStatus(msg){const el=$("syncStatus");if(el)el.textContent=msg;}
 function persist(){
   localStorage.setItem(localKey(),JSON.stringify(state));
@@ -244,6 +257,31 @@ async function syncToCloud(){
       :"You appear to be offline. Entries are kept on this device and will sync when you are back online and make a change.");
   }
 }
+// Announcement for existing users who set goals the old manual way
+// (saved goals, but no profile yet). Dismissal/completion is stored in
+// state.announcements so it shows once per account across devices
+// (guest mode: in the local guest state).
+function profileAnnouncementDismissed(){
+  return !!(state.announcements&&state.announcements.profileGoalsDismissed);
+}
+function markProfileAnnouncementDismissed(){
+  state.announcements=Object.assign({},state.announcements,{profileGoalsDismissed:true});
+}
+function updateProfileAnnouncement(){
+  const el=$("profileAnnouncement"); if(!el)return;
+  const show=profileAnnouncementEligible&&!state.profile&&!profileAnnouncementDismissed()
+    &&$("profileCard").classList.contains("hidden");
+  el.classList.toggle("hidden",!show);
+}
+function dismissProfileAnnouncement(){
+  markProfileAnnouncementDismissed();
+  updateProfileAnnouncement();
+  persist(); if(currentUser)syncToCloud();
+}
+function tryProfileGoals(){
+  openProfileEditor();
+  updateProfileAnnouncement(); // hides the banner while the editor is open
+}
 function renderFoods(){
   const q=$("search").value.toLowerCase();
   $("food").innerHTML=FOODS.map((f,i)=>[f,i]).filter(([f])=>f[0].toLowerCase().includes(q))
@@ -264,6 +302,7 @@ function render(){
   $("weights").innerHTML=state.weights.slice(-7).reverse().map(w=>`<li><span>${w.date}</span><strong>${w.kg} kg</strong></li>`).join("");
   const ps=$("profileSummary");if(ps)ps.textContent=state.profile?`Profile: ${state.profile.age}y, ${state.profile.sex}, ${state.profile.weight} kg, ${state.profile.height} cm, ${state.profile.activity}, goal: ${state.profile.goal}.`:"No profile yet — use Edit profile to calculate targets from your age, weight, height and activity.";
   $("gKcal").value=g.kcal;$("gProtein").value=g.protein;$("gCarbs").value=g.carbs;$("gFat").value=g.fat;$("gWater").value=g.water;$("gWeight").value=g.weight;
+  updateProfileAnnouncement();
   persist();
 }
 function pushEntry(e){day().entries.push(e);render();}
@@ -374,6 +413,7 @@ function applyGuestImport(){
 function saveOnboarding(){
   if(!pendingProfile||!pendingCalc)return;
   applyGuestImport();
+  markProfileAnnouncementDismissed();
   state.profile=pendingProfile;
   state.goals={kcal:pendingCalc.kcal,protein:pendingCalc.protein,carbs:pendingCalc.carbs,
     fat:pendingCalc.fat,water:pendingCalc.water,weight:pendingProfile.targetWeight};
@@ -464,12 +504,14 @@ async function loadUserState(user){
     const {data,error}=await sb.from("tracker_state").select("state").eq("user_id",user.id).maybeSingle();
     if(error)throw error;
     if(data&&data.state&&data.state.goals){
+      profileAnnouncementEligible=true; // existing account with saved goals
       state=Object.assign(defaultState(),data.state);
       $("profileCard").classList.add("hidden");
       suppressSync=true; render(); suppressSync=false;
       setSyncStatus("Diary loaded from your account ✓");
     }else{
       // First login: no saved state yet — prompt for goals before saving anything.
+      profileAnnouncementEligible=false; // new user: onboarding instead of announcement
       state=loadLocal(GUEST_KEY+":"+user.id)||defaultState();
       $("importGuestLabel").classList.toggle("hidden",!guestHasData());
       const gp=(loadLocal(GUEST_KEY)||{}).profile;
@@ -480,7 +522,9 @@ async function loadUserState(user){
       $("profileCard").scrollIntoView({behavior:"smooth"});
     }
   }catch(e){
-    state=loadLocal(GUEST_KEY+":"+user.id)||defaultState();
+    const cached=loadLocal(GUEST_KEY+":"+user.id);
+    profileAnnouncementEligible=!!cached; // only if this device already had their saved state
+    state=cached||defaultState();
     suppressSync=true; render(); suppressSync=false;
     setSyncStatus(navigator.onLine
       ?"Could not load from your account ("+(e.message||"error")+"). Showing this device's copy."
@@ -489,6 +533,9 @@ async function loadUserState(user){
 }
 function saveProfile(){
   applyGuestImport();
+  // Choosing manual goals in onboarding counts as having seen the option,
+  // so the announcement does not pop up straight afterwards.
+  markProfileAnnouncementDismissed();
   state.goals={kcal:+$("pKcal").value||2000,protein:+$("pProtein").value||120,carbs:+$("pCarbs").value||250,
     fat:+$("pFat").value||65,water:+$("pWater").value||3000,weight:$("pWeight").value};
   $("profileCard").classList.add("hidden");
@@ -503,7 +550,9 @@ function applyAuthUI(){
 async function initAuth(){
   if(!sb){
     $("authSetupNote").classList.remove("hidden");
+    profileAnnouncementEligible=!guestFresh; // existing guest diary, not a first visit
     if(guestFresh&&!state.profile)$("profileCard").classList.remove("hidden");
+    updateProfileAnnouncement();
     setAuthStatus("Guest mode — saving in this browser only.");
     applyAuthUI();
     return;
@@ -525,15 +574,18 @@ async function initAuth(){
     if(user){await loadUserState(user);}
     else{
       $("profileCard").classList.add("hidden");
-      state=loadLocal(GUEST_KEY)||defaultState();   // back to this browser's guest diary
+      const guestState=loadLocal(GUEST_KEY);
+      profileAnnouncementEligible=!!guestState;
+      state=guestState||defaultState();   // back to this browser's guest diary
       suppressSync=true; render(); suppressSync=false;
       setAuthStatus("Logged out. Guest mode — saving in this browser only.");
     }
   });
   try{
     const {data}=await sb.auth.getSession();      // restores a saved session
-    if(!data.session){if(guestFresh&&!state.profile)$("profileCard").classList.remove("hidden");setAuthStatus("Log in to sync your diary, or keep using guest mode on this device.");applyAuthUI();}
+    if(!data.session){profileAnnouncementEligible=!guestFresh;if(guestFresh&&!state.profile)$("profileCard").classList.remove("hidden");updateProfileAnnouncement();setAuthStatus("Log in to sync your diary, or keep using guest mode on this device.");applyAuthUI();}
   }catch(e){
+    profileAnnouncementEligible=!guestFresh;updateProfileAnnouncement();
     setAuthStatus("Could not reach the account service. Guest mode still works on this device.");
     applyAuthUI();
   }
