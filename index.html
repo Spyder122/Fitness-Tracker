@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- APP_VERSION: 2026-12-23.1 -->
+<!-- APP_VERSION: 2026-12-23.2 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -554,7 +554,7 @@
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const APP_VERSION="2026-12-23.1";
+const APP_VERSION="2026-12-23.2";
 // Auto-update: GitHub Pages/browser caches can serve a stale copy after an
 // update. Fetch a fresh copy in the background; if its version differs,
 // reload once to the clean URL (guard prevents reload loops).
@@ -609,16 +609,26 @@ const FOODS=[
 ["Almonds (28 g)",164,6,6,14],["Peanuts (28 g)",161,7,5,14],["Protein bar (1)",210,20,22,7],
 ["Biryani, chicken (1 plate)",550,28,62,20],["Maggi noodles (1 pack)",380,8,55,14],["Tea with milk & sugar (1 cup)",70,2,11,2]
 ];
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}; // local date, not UTC
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const defaultState=()=>({goals:{kcal:2000,protein:120,carbs:250,fat:65,water:3000,weight:""},profile:null,announcements:{},displayName:"",profilePhoto:"",days:{},weights:[],customFoods:[],reminders:{enabled:false,breakfast:"09:00",lunch:"14:00",dinner:"21:00",water:"19:00",weighDay:1,weighTime:"08:00"}});
 const GUEST_KEY="fitnessTrackerV1";
+// Merge saved state over defaults, including nested goals/reminders, so a
+// partial or older saved shape can never crash render (missing days/goals).
+function mergeState(saved){
+  const st=Object.assign(defaultState(),saved||{});
+  st.goals=Object.assign(defaultState().goals,(saved&&saved.goals)||{});
+  st.reminders=Object.assign(defaultState().reminders,(saved&&saved.reminders)||{});
+  if(!st.days||typeof st.days!=="object")st.days={};
+  if(!Array.isArray(st.weights))st.weights=[];
+  return st;
+}
 const loadLocal=key=>{try{return JSON.parse(localStorage.getItem(key)||"null");}catch(e){return null;}};
 const guestFresh=!loadLocal(GUEST_KEY);
 let currentUser=null;               // Supabase user when logged in, else null (guest)
-let state=Object.assign(defaultState(),loadLocal(GUEST_KEY)||{});
-const day=()=>state.days[today()]??={entries:[],water:0,burned:0};
+let state=mergeState(loadLocal(GUEST_KEY));
+const day=()=>{const d=state.days[today()]??={entries:[],water:0,burned:0};if(!Array.isArray(d.entries))d.entries=[];d.water=+d.water||0;d.burned=+d.burned||0;return d;};
 const localKey=()=>currentUser?GUEST_KEY+":"+currentUser.id:GUEST_KEY;
 
 // --- Supabase client (null in guest/unconfigured mode) ---
@@ -837,7 +847,7 @@ function render(){
   $("remaining").textContent=Math.round(g.kcal-t.kcal+d.burned)+" kcal";
   $("equation").textContent=`Goal ${g.kcal} − food ${Math.round(t.kcal)} + exercise ${d.burned}`;
   $("macros").innerHTML=[["Protein",t.protein,g.protein,"protein"],["Carbs",t.carbs,g.carbs,"carbs"],["Fat",t.fat,g.fat,"fat"]]
-    .map(([n,v,goal,c])=>`<div class="macro"><label>${n}: ${Math.round(v)} / ${goal} g</label><div class="bar ${c}"><i style="width:${Math.min(100,v/goal*100)}%"></i></div></div>`).join("");
+    .map(([n,v,goal,c])=>`<div class="macro"><label>${n}: ${Math.round(v)} / ${goal} g</label><div class="bar ${c}"><i style="width:${goal>0?Math.min(100,Math.max(0,v/goal*100)):0}%"></i></div></div>`).join("");
   $("water").textContent=d.water+" ml"; $("burned").textContent=d.burned+" kcal";
   const wg=$("waterGoal");if(wg)wg.textContent="of "+g.water+" ml goal";
   const ring=$("calRingFg");
@@ -849,29 +859,31 @@ function render(){
     `<li><span><strong>${esc(e.meal)}</strong> · ${esc(e.name)}<br><span class="muted">${Math.round(e.kcal)} kcal · ${Math.round(e.protein)}g protein</span></span>
      <button class="del" onclick="removeEntry(${i})" aria-label="Remove">✕</button></li>`).join("")
     :'<li class="muted">Nothing logged yet today.</li>';
-  $("weights").innerHTML=state.weights.slice(-7).reverse().map(w=>`<li><span>${w.date}</span><strong>${w.kg} kg</strong></li>`).join("");
+  $("weights").innerHTML=state.weights.slice(-7).reverse().map(w=>`<li><span>${esc(w.date)}</span><strong>${esc(w.kg)} kg</strong></li>`).join("");
   const ps=$("profileSummary");if(ps)ps.textContent=state.profile?`Profile: ${state.profile.age}y, ${state.profile.sex}, ${state.profile.weight} kg, ${state.profile.height} cm, ${state.profile.activity}, goal: ${state.profile.goal}.`:"No profile yet — use Edit profile to calculate targets from your age, weight, height and activity.";
-  $("gKcal").value=g.kcal;$("gProtein").value=g.protein;$("gCarbs").value=g.carbs;$("gFat").value=g.fat;$("gWater").value=g.water;$("gWeight").value=g.weight;
+  [["gKcal",g.kcal],["gProtein",g.protein],["gCarbs",g.carbs],["gFat",g.fat],["gWater",g.water],["gWeight",g.weight]].forEach(([id,v])=>{const el=$(id);if(el&&document.activeElement!==el)el.value=v;});
   updateProfileAnnouncement();
   renderIdentity();
   renderProgress();
   persist();
 }
 function pushEntry(e){day().entries.push(e);render();}
-function addFood(){const f=FOODS[+$("food").value],s=+$("servings").value||1;
+function addFood(){const f=FOODS[+$("food").value],s=+$("servings").value;if(!f||!(s>0))return;
   pushEntry({meal:$("meal").value,name:`${f[0]} × ${s}`,kcal:f[1]*s,protein:f[2]*s,carbs:f[3]*s,fat:f[4]*s});}
-function quickAdd(){const kcal=+$("quickKcal").value;if(!kcal)return;
+function quickAdd(){const kcal=+$("quickKcal").value;if(!(kcal>0))return;
   pushEntry({meal:$("meal").value,name:$("quickName").value||"Quick add",kcal,protein:0,carbs:0,fat:0});}
 function removeEntry(i){day().entries.splice(i,1);render();}
 function addWater(ml){day().water+=ml;render();}
-function addExercise(){day().burned+=Math.round((+$("exercise").value)*(+$("minutes").value||0));render();}
-function addWeight(){const kg=+$("weight").value;if(!kg)return;
+function addExercise(){const mins=+$("minutes").value;if(!(mins>0))return;day().burned+=Math.round((+$("exercise").value)*mins);render();}
+function addWeight(){const kg=+$("weight").value;if(!(kg>=20&&kg<=500))return;
   state.weights=state.weights.filter(w=>w.date!==today());state.weights.push({date:today(),kg});render();}
-function saveGoals(){state.goals={kcal:+$("gKcal").value||2000,protein:+$("gProtein").value||120,carbs:+$("gCarbs").value||250,
-  fat:+$("gFat").value||65,water:+$("gWater").value||3000,weight:$("gWeight").value};render();}
+const posOr=(v,d)=>{v=+v;return v>0?v:d;};
+function saveGoals(){state.goals={kcal:posOr($("gKcal").value,2000),protein:posOr($("gProtein").value,120),carbs:posOr($("gCarbs").value,250),
+  fat:posOr($("gFat").value,65),water:posOr($("gWater").value,3000),weight:$("gWeight").value};render();}
 async function lookupBarcode(){
-  const code=$("barcode").value.trim(),grams=+$("grams").value||100,status=$("barcodeStatus");
+  const code=$("barcode").value.trim(),grams=+$("grams").value,status=$("barcodeStatus");
   if(!code){status.textContent="Enter a barcode first.";return;}
+  if(!(grams>0)){status.textContent="Enter grams eaten (more than 0).";return;}
   status.textContent="Looking up…";
   try{
     const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`);
@@ -1093,7 +1105,7 @@ function showManualGoals(){
   $("manualForm").classList.remove("hidden");
 }
 function applyGuestImport(){
-  if(currentUser&&$("importGuest").checked){const g=loadLocal(GUEST_KEY);if(g)state=Object.assign(defaultState(),g);}
+  if(currentUser&&$("importGuest").checked){const g=loadLocal(GUEST_KEY);if(g)state=mergeState(g);}
 }
 function saveOnboarding(){
   if(!pendingProfile||!pendingCalc)return;
@@ -1190,7 +1202,7 @@ async function loadUserState(user){
     if(error)throw error;
     if(data&&data.state&&data.state.goals){
       profileAnnouncementEligible=true; // existing account with saved goals
-      state=Object.assign(defaultState(),data.state);
+      state=mergeState(data.state);
       const adopted=adoptIdentityBackup();
       userStateLoaded=true;
       $("profileCard").classList.add("hidden");
@@ -1200,7 +1212,7 @@ async function loadUserState(user){
     }else{
       // First login: no saved state yet — prompt for goals before saving anything.
       profileAnnouncementEligible=false; // new user: onboarding instead of announcement
-      state=Object.assign(defaultState(),loadLocal(GUEST_KEY+":"+user.id)||{});
+      state=mergeState(loadLocal(GUEST_KEY+":"+user.id));
       adoptIdentityBackup();userStateLoaded=true;
       $("importGuestLabel").classList.toggle("hidden",!guestHasData());
       const gp=(loadLocal(GUEST_KEY)||{}).profile;
@@ -1213,7 +1225,7 @@ async function loadUserState(user){
   }catch(e){
     const cached=loadLocal(GUEST_KEY+":"+user.id);
     profileAnnouncementEligible=!!cached; // only if this device already had their saved state
-    state=Object.assign(defaultState(),cached||{});
+    state=mergeState(cached);
     adoptIdentityBackup();userStateLoaded=true;
     suppressSync=true; render(); suppressSync=false;
     setSyncStatus(navigator.onLine
@@ -1226,8 +1238,8 @@ function saveProfile(){
   // Choosing manual goals in onboarding counts as having seen the option,
   // so the announcement does not pop up straight afterwards.
   markProfileAnnouncementDismissed();
-  state.goals={kcal:+$("pKcal").value||2000,protein:+$("pProtein").value||120,carbs:+$("pCarbs").value||250,
-    fat:+$("pFat").value||65,water:+$("pWater").value||3000,weight:$("pWeight").value};
+  state.goals={kcal:posOr($("pKcal").value,2000),protein:posOr($("pProtein").value,120),carbs:posOr($("pCarbs").value,250),
+    fat:posOr($("pFat").value,65),water:posOr($("pWater").value,3000),weight:$("pWeight").value};
   $("profileCard").classList.add("hidden");
   render(); if(currentUser)syncToCloud();
 }
@@ -1253,6 +1265,7 @@ async function initAuth(){
       currentUser=session?session.user:null;
       applyAuthUI();
       $("resetForm").classList.remove("hidden");
+      setTab("profile"); // reset form is in the Profile tab on mobile
       setAuthStatus("Set a new password for your account.");
       if(currentUser)loadUserState(currentUser);
       return;
@@ -1268,7 +1281,7 @@ async function initAuth(){
       const guestState=loadLocal(GUEST_KEY);
       profileAnnouncementEligible=!!guestState;
       userStateLoaded=false;profileEditing=false;profileFormDismissed=false;
-      state=Object.assign(defaultState(),guestState||{});   // back to this browser's guest diary
+      state=mergeState(guestState);   // back to this browser's guest diary
       adoptIdentityBackup();
       suppressSync=true; render(); suppressSync=false;
       setAuthStatus("Logged out. Guest mode — saving in this browser only.");
