@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- APP_VERSION: 2026-12-22.2 -->
+<!-- APP_VERSION: 2026-12-23.1 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -209,6 +209,85 @@
   #reminderBanner{border:1px solid var(--amber);background:rgba(251,191,36,.12);border-radius:12px;padding:12px 14px;margin-bottom:14px}
   .checkrow{display:flex;gap:8px;align-items:center;color:var(--text)}
   .checkrow input{width:auto}
+
+  /* ---- mobile app chrome (tab bar / ring) hidden on larger screens ---- */
+  .tabbar{display:none}
+  .calRing{display:none}
+  .streakMini{display:none}
+  .mobileOnly{display:none}
+  @media(max-width:640px){
+    /* motivational background: cover + anchored top so the character shows,
+       instead of the natural-size image centred on a tall black page */
+    body{background-size:auto,auto,auto,cover;background-repeat:no-repeat;
+      background-position:center,center,center,72% top}
+    main{gap:10px;padding:12px max(12px,env(safe-area-inset-left)) calc(96px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right))}
+    .content{gap:10px}
+    /* compact header */
+    .apphead{gap:10px}
+    .apphead .logo{width:38px;height:38px;border-radius:10px}
+    h1{font-size:24px;margin:0}
+    .apphead .sub{display:none}
+    h2{font-size:16px;margin-bottom:10px}
+    /* tab visibility: only the active tab's cards (+ always: onboarding/announcement) */
+    body[data-tab="today"] [data-tab]:not([data-tab="today"]):not([data-tab="always"]),
+    body[data-tab="diary"] [data-tab]:not([data-tab="diary"]):not([data-tab="always"]),
+    body[data-tab="progress"] [data-tab]:not([data-tab="progress"]):not([data-tab="always"]),
+    body[data-tab="profile"] [data-tab]:not([data-tab="profile"]):not([data-tab="always"]){display:none!important}
+    body:not([data-tab="profile"]) .sidebar{display:none}
+    #panelToggle{display:none!important}
+    .sidebar{gap:10px}
+    .sidebarBody{display:flex;margin-top:0;gap:10px}
+    /* glassy cards so the background glows through, text stays readable */
+    .card{padding:14px;border-radius:20px;border-color:rgba(255,255,255,.15);
+      background:linear-gradient(160deg,rgba(20,20,28,.60),rgba(10,10,16,.68) 60%);
+      backdrop-filter:blur(10px) saturate(1.25) brightness(1.12);
+      -webkit-backdrop-filter:blur(10px) saturate(1.25) brightness(1.12);
+      box-shadow:0 12px 32px rgba(0,0,0,.45)}
+    .mobileOnly{display:block}
+    /* Today: calorie ring hero */
+    .calHero{position:relative;width:min(212px,68vw);margin:2px auto 4px;aspect-ratio:1}
+    .calRing{display:block;width:100%;height:100%}
+    #calRingFg{transition:stroke-dashoffset .5s ease}
+    .calCenter{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 26px;gap:2px}
+    .calCenter .label{font-size:11px}
+    .calCenter .big{font-size:36px}
+    .calCenter .muted{font-size:12px}
+    .streakMini{display:block;text-align:center;font-weight:700;color:var(--orange);font-size:14px;margin:2px 0 4px}
+    #macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+    #macros label{margin-top:0;font-size:11.5px;line-height:1.35}
+    .bar{height:7px;margin-top:5px}
+    /* Today: water + exercise side by side */
+    .stats{grid-template-columns:1fr 1fr;gap:10px}
+    .stats .card{padding:12px}
+    .stats .big{font-size:24px;margin:2px 0}
+    .stats .label{font-size:11px}
+    .stats button{width:100%;min-height:44px;padding:9px 8px;font-size:13.5px;margin-top:10px}
+    .stats label{margin:8px 0 4px;font-size:11.5px}
+    .stats input,.stats select{min-height:44px;padding:8px 10px}
+    /* Diary / forms: keep pairs side by side, compact */
+    .addfood .row,.barcode .row{grid-template-columns:1fr 1fr}
+    input,select{min-height:46px}
+    li{padding:9px 0}
+    /* Progress */
+    .progress .chartgrid{grid-template-columns:minmax(0,1fr);gap:12px}
+    .summarygrid{grid-template-columns:1fr 1fr;gap:8px}
+    .statbox .v{font-size:17px}
+    .weight .row{grid-template-columns:1fr auto}
+    /* Profile */
+    .identityCard{padding:14px}
+    .avatar{width:56px;height:56px;min-width:56px;min-height:56px;max-width:56px;max-height:56px;font-size:20px}
+    .sidebar .goals .row,.reminders .row{grid-template-columns:1fr 1fr}
+    /* bottom tab bar */
+    .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
+      padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+      background:rgba(9,9,14,.84);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);
+      border-top:1px solid rgba(255,255,255,.13)}
+    .tabbar button{margin:0;min-height:54px;padding:6px 2px;border-radius:14px;background:none;box-shadow:none;
+      color:var(--muted);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+    .tabbar button svg{width:23px;height:23px}
+    .tabbar button.active{background:linear-gradient(135deg,var(--green),var(--teal));color:#04240f;font-weight:800;
+      box-shadow:0 6px 18px rgba(45,212,191,.35)}
+  }
 </style>
 </head>
 <body>
@@ -221,7 +300,7 @@
     </div>
   </header>
   <aside class="sidebar" id="sidebar">
-    <section class="card identityCard">
+    <section class="card identityCard" data-tab="profile">
     <div class="identity">
       <div class="avatar" id="avatarBox"><span id="avatarInitials">G</span></div>
       <div class="identityText">
@@ -248,7 +327,7 @@
     </section>
     <button type="button" id="panelToggle" class="secondary" onclick="togglePanel()" aria-expanded="false">Account &amp; goals ▾</button>
     <div class="sidebarBody">
-  <section class="card auth" id="authCard">
+  <section class="card auth" id="authCard" data-tab="profile">
     <h2>Account</h2>
     <p class="muted" id="authStatus">Checking sign-in…</p>
     <div id="authSetupNote" class="notice hidden">Accounts are not set up yet: this copy is running in guest mode and saving only in this browser. To enable sign-up and sync, add your Supabase project URL and anon key in the config at the top of the script in <code>index.html</code> (see README).</div>
@@ -272,7 +351,7 @@
       <button class="secondary" onclick="logOut()">Log out</button>
     </div>
   </section>
-  <section class="card goals">
+  <section class="card goals" data-tab="profile">
     <h2>Daily goals</h2>
     <div class="row">
       <div><label>Calories (kcal)</label><input id="gKcal" type="number"></div>
@@ -286,7 +365,7 @@
     <button class="secondary" onclick="openProfileEditor()">Edit profile / recalculate goals</button>
     <p class="muted" id="profileSummary"></p>
   </section>
-  <section class="card reminders">
+  <section class="card reminders" data-tab="profile">
     <h2>Reminders</h2>
     <label class="checkrow"><input type="checkbox" id="remEnabled" onchange="saveReminders()"> Enable reminders</label>
     <div class="row">
@@ -309,7 +388,7 @@
 
 
 
-  <section class="card hidden" id="profileCard">
+  <section class="card hidden" id="profileCard" data-tab="always">
     <h2 id="profileTitle">Welcome — tell us about you</h2>
     <p class="muted">Answer a few questions and the app will calculate your daily calories and macros for you. Saved to your account; change anytime later.</p>
     <div id="onboardForm">
@@ -367,7 +446,7 @@
     </div>
   </section>
 
-  <section class="card announcement hidden" id="profileAnnouncement" role="status">
+  <section class="card announcement hidden" id="profileAnnouncement" role="status" data-tab="always">
     <h2>New: goals calculated for you</h2>
     <p class="muted">You can now enter your age, weight, height and activity level, and the app will calculate your daily calories and macros for you.</p>
     <div class="btnrow">
@@ -376,15 +455,28 @@
     </div>
   </section>
 
-  <section class="card calories">
-    <div class="label">Calories remaining today</div>
-    <div class="big" id="remaining">–</div>
-    <div class="muted" id="equation"></div>
+  <section class="card calories" data-tab="today">
+    <div class="calHero">
+      <svg class="calRing" viewBox="0 0 180 180" aria-hidden="true">
+        <defs><linearGradient id="calRingGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#4ade80"/><stop offset=".55" stop-color="#2dd4bf"/><stop offset="1" stop-color="#38bdf8"/>
+        </linearGradient></defs>
+        <circle cx="90" cy="90" r="80" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="13"/>
+        <circle id="calRingFg" cx="90" cy="90" r="80" fill="none" stroke="url(#calRingGrad)" stroke-width="13"
+          stroke-linecap="round" transform="rotate(-90 90 90)"/>
+      </svg>
+      <div class="calCenter">
+        <div class="label">Calories remaining today</div>
+        <div class="big" id="remaining">–</div>
+        <div class="muted" id="equation"></div>
+      </div>
+    </div>
+    <div class="streakMini" id="streakToday"></div>
     <div id="macros"></div>
   </section>
 
-  <section class="grid stats">
-    <div class="card water"><div class="label">Water</div><div class="big" id="water">0 ml</div>
+  <section class="grid stats" data-tab="today">
+    <div class="card water"><div class="label">Water</div><div class="big" id="water">0 ml</div><div class="muted mobileOnly" id="waterGoal"></div>
       <button class="secondary" onclick="addWater(250)">+ 250 ml glass</button></div>
     <div class="card exercise"><div class="label">Exercise burned</div><div class="big" id="burned">0 kcal</div>
       <label>Activity</label><select id="exercise"><option value="10">Running</option><option value="7">Cycling</option><option value="6">Weight training</option><option value="4">Walking</option></select>
@@ -392,7 +484,7 @@
       <button class="secondary" onclick="addExercise()">Log exercise</button></div>
   </section>
 
-  <section class="card addfood">
+  <section class="card addfood" data-tab="diary">
     <h2>Add food</h2>
     <label>Search foods</label><input id="search" placeholder="Try roti, chicken, oats…" oninput="renderFoods()">
     <label>Food (per serving)</label><select id="food"></select>
@@ -406,7 +498,7 @@
     <button class="secondary" onclick="quickAdd()">Quick add</button>
   </section>
 
-  <section class="card barcode">
+  <section class="card barcode" data-tab="diary">
     <h2>Barcode lookup</h2>
     <p class="muted">Enter the number under a packaged food's barcode. Product data comes from Open Food Facts; check the label before logging.</p>
     <label>Barcode</label><input id="barcode" inputmode="numeric" placeholder="e.g. 3017620422003">
@@ -416,15 +508,15 @@
     <p class="muted" id="barcodeStatus"></p>
   </section>
 
-  <section class="card diary"><h2>Today's diary</h2><ul id="diary"></ul></section>
+  <section class="card diary" data-tab="diary"><h2>Today's diary</h2><ul id="diary"></ul></section>
 
-  <section class="card weight">
+  <section class="card weight" data-tab="progress">
     <h2>Weight</h2>
     <div class="row"><input id="weight" type="number" step="0.1" min="20" placeholder="Weight in kg">
     <button class="secondary" style="margin-top:0" onclick="addWeight()">Log weight</button></div>
     <ul id="weights" style="margin-top:10px"></ul>
   </section>
-  <section class="card progress">
+  <section class="card progress" data-tab="progress">
     <div id="reminderBanner" class="hidden" role="status"></div>
     <h2>Progress</h2>
     <div class="streakline"><span class="streakflame" id="streakFlame">🔥 0 day streak</span>
@@ -445,9 +537,24 @@
 
   </div>
 </main>
+
+<nav class="tabbar" aria-label="App sections">
+  <button type="button" data-tabbtn="today" onclick="setTab('today')" aria-selected="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9" opacity=".35"/><path d="M12 3a9 9 0 0 1 9 9"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg>
+    <span>Today</span></button>
+  <button type="button" data-tabbtn="diary" onclick="setTab('diary')" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h13a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5z"/><path d="M5 4v16M9 9h6M9 13h6"/></svg>
+    <span>Diary</span></button>
+  <button type="button" data-tabbtn="progress" onclick="setTab('progress')" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2" transform="translate(-1 0)"/></svg>
+    <span>Progress</span></button>
+  <button type="button" data-tabbtn="profile" onclick="setTab('profile')" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+    <span>Profile</span></button>
+</nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const APP_VERSION="2026-12-22.2";
+const APP_VERSION="2026-12-23.1";
 // Auto-update: GitHub Pages/browser caches can serve a stale copy after an
 // update. Fetch a fresh copy in the background; if its version differs,
 // reload once to the clean URL (guard prevents reload loops).
@@ -600,6 +707,25 @@ function tryProfileGoals(){
 }
 
 // --- Profile identity: avatar photo / initials, display name ---
+// --- Mobile bottom tabs (CSS hides non-active cards only <=640px;
+// desktop/tablet always show everything regardless of tab state) ---
+const APP_TABS=["today","diary","progress","profile"];
+function setTab(tab,opts){
+  if(!APP_TABS.includes(tab))tab="today";
+  document.body.dataset.tab=tab;
+  document.querySelectorAll("[data-tabbtn]").forEach(b=>{
+    const on=b.dataset.tabbtn===tab;
+    b.classList.toggle("active",on);b.setAttribute("aria-selected",on);
+  });
+  try{sessionStorage.setItem("ftTab",tab);}catch(e){}
+  if(tab==="progress"&&typeof renderProgress==="function")renderProgress();
+  if(!opts||!opts.keepScroll)window.scrollTo({top:0});
+}
+function initTab(){
+  let tab="today";
+  try{tab=sessionStorage.getItem("ftTab")||"today";}catch(e){}
+  setTab(tab,{keepScroll:true});
+}
 function togglePanel(){
   const sbEl=$("sidebar"),open=sbEl.classList.toggle("open");
   $("panelToggle").setAttribute("aria-expanded",open);
@@ -713,6 +839,12 @@ function render(){
   $("macros").innerHTML=[["Protein",t.protein,g.protein,"protein"],["Carbs",t.carbs,g.carbs,"carbs"],["Fat",t.fat,g.fat,"fat"]]
     .map(([n,v,goal,c])=>`<div class="macro"><label>${n}: ${Math.round(v)} / ${goal} g</label><div class="bar ${c}"><i style="width:${Math.min(100,v/goal*100)}%"></i></div></div>`).join("");
   $("water").textContent=d.water+" ml"; $("burned").textContent=d.burned+" kcal";
+  const wg=$("waterGoal");if(wg)wg.textContent="of "+g.water+" ml goal";
+  const ring=$("calRingFg");
+  if(ring){const net=t.kcal-d.burned,C=502.65;
+    const frac=g.kcal>0?Math.max(0,Math.min(1,net/g.kcal)):0;
+    ring.style.strokeDasharray=C;ring.style.strokeDashoffset=(C*(1-frac)).toFixed(1);
+    ring.style.stroke=net>g.kcal?"#fb7185":"url(#calRingGrad)";}
   $("diary").innerHTML=d.entries.length?d.entries.map((e,i)=>
     `<li><span><strong>${esc(e.meal)}</strong> · ${esc(e.name)}<br><span class="muted">${Math.round(e.kcal)} kcal · ${Math.round(e.protein)}g protein</span></span>
      <button class="del" onclick="removeEntry(${i})" aria-label="Remove">✕</button></li>`).join("")
@@ -722,6 +854,7 @@ function render(){
   $("gKcal").value=g.kcal;$("gProtein").value=g.protein;$("gCarbs").value=g.carbs;$("gFat").value=g.fat;$("gWater").value=g.water;$("gWeight").value=g.weight;
   updateProfileAnnouncement();
   renderIdentity();
+  renderProgress();
   persist();
 }
 function pushEntry(e){day().entries.push(e);render();}
@@ -813,6 +946,7 @@ function renderProgress(){
   $("streakLongest").textContent=`Longest: ${st.longest} days`;
   $("streakBadge").innerHTML=st.current>=30?'<span class="badge">30-day legend 🏆</span>':st.current>=7?'<span class="badge">7-day streak 🎉</span>':"";
   const sb=$("streakSidebar");if(sb)sb.textContent=st.current>0?`🔥 ${st.current} day logging streak`:"";
+  const sm=$("streakToday");if(sm)sm.textContent=st.current>0?`🔥 ${st.current} day streak · longest ${st.longest}`:"Log food today to start your streak";
   $("streakDots").innerHTML=days.map(d=>`<span class="dot ${d.logged?"on":""} ${d.date===tk?"today":""}" title="${d.date}${d.logged?" — logged":""}">${new Date(d.date+"T00:00:00Z").toLocaleDateString(undefined,{weekday:"narrow",timeZone:"UTC"})}</span>`).join("");
   const loggedDays=days.filter(d=>d.logged);
   const avgK=loggedDays.length?Math.round(loggedDays.reduce((a,d)=>a+d.kcal,0)/loggedDays.length):0;
@@ -864,7 +998,7 @@ function fireReminder(key,title,body){
   if("Notification" in window&&Notification.permission==="granted"){
     try{new Notification(title,{body});return;}catch(e){}
   }
-  const b=$("reminderBanner");if(b){b.innerHTML=`<strong>${esc(title)}</strong> — ${esc(body)} <button type="button" class="linkbtn" onclick="document.getElementById('reminderBanner').classList.add('hidden')">Dismiss</button>`;b.classList.remove("hidden");}
+  const b=$("reminderBanner");if(b){if(window.innerWidth<=640){b.dataset.tab="always";document.querySelector(".content").prepend(b);}b.innerHTML=`<strong>${esc(title)}</strong> — ${esc(body)} <button type="button" class="linkbtn" onclick="document.getElementById('reminderBanner').classList.add('hidden')">Dismiss</button>`;b.classList.remove("hidden");}
 }
 function checkReminders(){
   const r=reminderSettings();if(!r.enabled)return;
@@ -1151,7 +1285,7 @@ async function initAuth(){
 }
 window.addEventListener("online",()=>{if(currentUser)syncToCloud();});
 
-renderFoods();render();initAuth();
+initTab();renderFoods();render();initAuth();
 </script>
 </body>
 </html>
