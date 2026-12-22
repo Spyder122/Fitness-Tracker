@@ -203,6 +203,8 @@
       <div class="identityText">
         <div class="identityName" id="identityName">Guest</div>
         <div class="identityEmail" id="identityEmail">Log in to sync across devices</div>
+        <button type="button" class="linkbtn" id="editProfileBtn" onclick="editProfile()">Edit profile</button>
+        <div id="profileEditControls" class="hidden">
         <div class="photoRow">
           <button type="button" class="secondary" onclick="document.getElementById('photoInput').click()">Change photo</button>
           <button type="button" class="secondary hidden" id="removePhotoBtn" onclick="removePhoto()">Remove photo</button>
@@ -215,6 +217,8 @@
     <div class="row" style="grid-template-columns:1fr auto;align-items:end">
       <input id="displayNameInput" type="text" maxlength="40" placeholder="Your name">
       <button type="button" class="secondary" style="margin-top:0" onclick="saveDisplayName()">Save name</button>
+    </div>
+    <button type="button" class="linkbtn" onclick="cancelEditProfile()">Cancel</button>
     </div>
     </section>
     <button type="button" id="panelToggle" class="secondary" onclick="togglePanel()" aria-expanded="false">Account &amp; goals ▾</button>
@@ -421,7 +425,7 @@ const GUEST_KEY="fitnessTrackerV1";
 const loadLocal=key=>{try{return JSON.parse(localStorage.getItem(key)||"null");}catch(e){return null;}};
 const guestFresh=!loadLocal(GUEST_KEY);
 let currentUser=null;               // Supabase user when logged in, else null (guest)
-let state=loadLocal(GUEST_KEY)||defaultState();
+let state=Object.assign(defaultState(),loadLocal(GUEST_KEY)||{});
 const day=()=>state.days[today()]??={entries:[],water:0,burned:0};
 const localKey=()=>currentUser?GUEST_KEY+":"+currentUser.id:GUEST_KEY;
 
@@ -431,11 +435,37 @@ const supabaseConfigured=SUPABASE_URL.startsWith("https://")&&SUPABASE_ANON_KEY.
 const sb=(supabaseConfigured&&window.supabase)?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 
 let syncTimer=null, suppressSync=false;
+let userStateLoaded=false; // true once the account row has loaded (or guest mode)
+let profileEditing=false, profileFormDismissed=false;
+// Identity (name/photo) is also backed up in its own localStorage key the
+// moment it is saved, so a refresh or a slow account load can never lose it
+// even if the cloud sync has not landed yet.
+const identityKey=()=>GUEST_KEY+":identity:"+(currentUser?currentUser.id:"guest");
+function backupIdentity(){
+  try{localStorage.setItem(identityKey(),JSON.stringify({displayName:state.displayName||"",profilePhoto:state.profilePhoto||""}));}catch(e){}
+}
+function identityBackup(){
+  const own=loadLocal(identityKey());
+  if(own)return own; // even if empty (user removed name/photo on purpose)
+  return loadLocal(GUEST_KEY+":identity:guest")||{};
+}
+function adoptIdentityBackup(){
+  // Fill empty identity fields from the local backup; returns true if adopted.
+  const b=identityBackup();let adopted=false;
+  if(!state.displayName&&b.displayName){state.displayName=b.displayName;adopted=true;}
+  if(!state.profilePhoto&&b.profilePhoto){state.profilePhoto=b.profilePhoto;adopted=true;}
+  return adopted;
+}
+adoptIdentityBackup(); // guest identity saved on this device
 // True only once a previously saved state (account row or existing guest
 // diary) has loaded — new users in onboarding never see the announcement.
 let profileAnnouncementEligible=false;
 function setSyncStatus(msg){const el=$("syncStatus");if(el)el.textContent=msg;}
 function persist(){
+  // While the account row is still loading, in-memory state is still the
+  // guest diary — writing it to the account cache or syncing it would
+  // overwrite the saved account state (including display name/photo).
+  if(currentUser&&!userStateLoaded)return;
   localStorage.setItem(localKey(),JSON.stringify(state));
   if(!sb||!currentUser||suppressSync)return;
   setSyncStatus("Saving to your account…");
@@ -443,7 +473,8 @@ function persist(){
   syncTimer=setTimeout(syncToCloud,800); // debounce rapid edits
 }
 async function syncToCloud(){
-  if(!sb||!currentUser)return;
+  if(!sb||!currentUser||!userStateLoaded)return;
+  clearTimeout(syncTimer); // this immediate sync supersedes the debounced one
   try{
     const {error}=await sb.from("tracker_state").upsert(
       {user_id:currentUser.id,state,updated_at:new Date().toISOString()},{onConflict:"user_id"});
@@ -522,10 +553,23 @@ function renderIdentity(){
   $("removePhotoBtn").classList.toggle("hidden",!state.profilePhoto);
   const inp=$("displayNameInput");
   if(inp&&document.activeElement!==inp)inp.value=state.displayName||"";
+  const showForm=!(currentUser&&!userStateLoaded)&&(profileEditing||(!state.displayName&&!profileFormDismissed));
+  $("profileEditControls").classList.toggle("hidden",!showForm);
+  $("editProfileBtn").classList.toggle("hidden",showForm||(currentUser&&!userStateLoaded));
 }
-function saveDisplayName(){
+function editProfile(){
+  profileEditing=true;renderIdentity();
+  const inp=$("displayNameInput");inp.value=state.displayName||"";inp.focus();
+}
+function cancelEditProfile(){
+  profileEditing=false;profileFormDismissed=true;renderIdentity();
+}
+async function saveDisplayName(){
   state.displayName=$("displayNameInput").value.trim().slice(0,40);
-  renderIdentity(); persist(); if(currentUser)syncToCloud();
+  profileEditing=false;profileFormDismissed=true;
+  backupIdentity();
+  renderIdentity(); persist();
+  if(currentUser)await syncToCloud(); // immediate, not debounced
 }
 function photoError(msg){
   const el=$("photoError"); el.textContent=msg; el.classList.toggle("hidden",!msg);
@@ -551,6 +595,7 @@ function changePhoto(ev){
         quality-=0.15; if(quality<0.45){size=192;quality=0.7;}
       }
       state.profilePhoto=data;
+      backupIdentity();
       renderIdentity(); persist(); if(currentUser)syncToCloud();
     }catch(e){photoError("Could not read that photo. Try another image.");}
   };
@@ -559,6 +604,7 @@ function changePhoto(ev){
 }
 function removePhoto(){
   state.profilePhoto="";
+  backupIdentity();
   renderIdentity(); persist(); if(currentUser)syncToCloud();
 }
 function renderFoods(){
@@ -582,6 +628,7 @@ function render(){
   const ps=$("profileSummary");if(ps)ps.textContent=state.profile?`Profile: ${state.profile.age}y, ${state.profile.sex}, ${state.profile.weight} kg, ${state.profile.height} cm, ${state.profile.activity}, goal: ${state.profile.goal}.`:"No profile yet — use Edit profile to calculate targets from your age, weight, height and activity.";
   $("gKcal").value=g.kcal;$("gProtein").value=g.protein;$("gCarbs").value=g.carbs;$("gFat").value=g.fat;$("gWater").value=g.water;$("gWeight").value=g.weight;
   updateProfileAnnouncement();
+  renderIdentity();
   persist();
 }
 function pushEntry(e){day().entries.push(e);render();}
@@ -785,13 +832,17 @@ async function loadUserState(user){
     if(data&&data.state&&data.state.goals){
       profileAnnouncementEligible=true; // existing account with saved goals
       state=Object.assign(defaultState(),data.state);
+      const adopted=adoptIdentityBackup();
+      userStateLoaded=true;
       $("profileCard").classList.add("hidden");
       suppressSync=true; render(); suppressSync=false;
       setSyncStatus("Diary loaded from your account ✓");
+      if(adopted){backupIdentity();persist();syncToCloud();}
     }else{
       // First login: no saved state yet — prompt for goals before saving anything.
       profileAnnouncementEligible=false; // new user: onboarding instead of announcement
-      state=loadLocal(GUEST_KEY+":"+user.id)||defaultState();
+      state=Object.assign(defaultState(),loadLocal(GUEST_KEY+":"+user.id)||{});
+      adoptIdentityBackup();userStateLoaded=true;
       $("importGuestLabel").classList.toggle("hidden",!guestHasData());
       const gp=(loadLocal(GUEST_KEY)||{}).profile;
       if(gp){$("oAge").value=gp.age;$("oSex").value=gp.sex;$("oWeight").value=gp.weight;$("oHeight").value=gp.height;$("oActivity").value=gp.activity;$("oGoal").value=gp.goal;$("oTargetWeight").value=gp.targetWeight||"";}
@@ -803,7 +854,8 @@ async function loadUserState(user){
   }catch(e){
     const cached=loadLocal(GUEST_KEY+":"+user.id);
     profileAnnouncementEligible=!!cached; // only if this device already had their saved state
-    state=cached||defaultState();
+    state=Object.assign(defaultState(),cached||{});
+    adoptIdentityBackup();userStateLoaded=true;
     suppressSync=true; render(); suppressSync=false;
     setSyncStatus(navigator.onLine
       ?"Could not load from your account ("+(e.message||"error")+"). Showing this device's copy."
@@ -856,7 +908,9 @@ async function initAuth(){
       $("profileCard").classList.add("hidden");
       const guestState=loadLocal(GUEST_KEY);
       profileAnnouncementEligible=!!guestState;
-      state=guestState||defaultState();   // back to this browser's guest diary
+      userStateLoaded=false;profileEditing=false;profileFormDismissed=false;
+      state=Object.assign(defaultState(),guestState||{});   // back to this browser's guest diary
+      adoptIdentityBackup();
       suppressSync=true; render(); suppressSync=false;
       setAuthStatus("Logged out. Guest mode — saving in this browser only.");
     }
