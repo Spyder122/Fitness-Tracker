@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- APP_VERSION: 2026-12-22.1 -->
+<!-- APP_VERSION: 2026-12-22.2 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -186,6 +186,29 @@
     .sidebar.open .sidebarBody{display:flex}
     .content{gap:12px}
   }
+
+  .progress .chartgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  .chartbox h3{margin:6px 0 8px;font-size:15px}
+  .chartbox svg{width:100%;height:auto;display:block}
+  .summarygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+  .statbox{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .statbox .v{font-size:20px;font-weight:800}
+  .statbox .l{color:var(--muted);font-size:12px}
+  .streakline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+  .streakflame{font-size:22px;font-weight:800;color:var(--orange)}
+  .dots{display:flex;gap:6px}
+  .dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:rgba(255,255,255,.07);color:var(--muted);border:1px solid var(--line)}
+  .dot.on{background:linear-gradient(135deg,var(--orange),var(--coral));color:#fff;border-color:transparent}
+  .dot.today{outline:2px solid var(--teal);outline-offset:2px}
+  .badge{display:inline-block;padding:3px 10px;border-radius:999px;background:linear-gradient(135deg,var(--violet),var(--pink));color:#fff;font-size:12px;font-weight:700}
+  .seg{display:inline-flex;gap:6px;margin:4px 0 8px}
+  .seg button{margin-top:0;min-height:36px;padding:6px 12px;font-size:13px}
+  .seg button.active{background:linear-gradient(135deg,var(--green),var(--teal));color:#06251a}
+  .reminders label{margin-top:10px}
+  .reminders .row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #reminderBanner{border:1px solid var(--amber);background:rgba(251,191,36,.12);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+  .checkrow{display:flex;gap:8px;align-items:center;color:var(--text)}
+  .checkrow input{width:auto}
 </style>
 </head>
 <body>
@@ -205,6 +228,7 @@
         <div class="identityName" id="identityName">Guest</div>
         <div class="identityEmail" id="identityEmail">Log in to sync across devices</div>
         <button type="button" class="linkbtn" id="editProfileBtn" onclick="editProfile()">Edit profile</button>
+        <div id="streakSidebar" class="muted" style="font-weight:700"></div>
       </div>
     </div>
     <div id="profileEditControls" class="hidden">
@@ -262,6 +286,23 @@
     <button class="secondary" onclick="openProfileEditor()">Edit profile / recalculate goals</button>
     <p class="muted" id="profileSummary"></p>
   </section>
+  <section class="card reminders">
+    <h2>Reminders</h2>
+    <label class="checkrow"><input type="checkbox" id="remEnabled" onchange="saveReminders()"> Enable reminders</label>
+    <div class="row">
+      <div><label>Breakfast log</label><input type="time" id="remBreakfast" onchange="saveReminders()"></div>
+      <div><label>Lunch log</label><input type="time" id="remLunch" onchange="saveReminders()"></div>
+      <div><label>Dinner log</label><input type="time" id="remDinner" onchange="saveReminders()"></div>
+      <div><label>Water check</label><input type="time" id="remWater" onchange="saveReminders()"></div>
+      <div><label>Weigh-in day</label><select id="remWeighDay" onchange="saveReminders()">
+        <option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option>
+        <option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></div>
+      <div><label>Weigh-in time</label><input type="time" id="remWeighTime" onchange="saveReminders()"></div>
+    </div>
+    <p class="muted" id="remStatus"></p>
+    <p class="muted">Browser reminders work while this app/browser is open; on a phone home-screen app this may vary. There is no background push (no server sends them).</p>
+  </section>
+
     </div>
   </aside>
   <div class="content">
@@ -383,13 +424,30 @@
     <button class="secondary" style="margin-top:0" onclick="addWeight()">Log weight</button></div>
     <ul id="weights" style="margin-top:10px"></ul>
   </section>
+  <section class="card progress">
+    <div id="reminderBanner" class="hidden" role="status"></div>
+    <h2>Progress</h2>
+    <div class="streakline"><span class="streakflame" id="streakFlame">🔥 0 day streak</span>
+      <span class="muted" id="streakLongest"></span><span id="streakBadge"></span></div>
+    <div class="dots" id="streakDots" aria-label="Last 7 days logging"></div>
+    <div class="summarygrid" id="weekSummary"></div>
+    <div class="chartgrid">
+      <div class="chartbox"><h3>Weight trend</h3>
+        <div class="seg"><button type="button" id="wRange30" onclick="setWeightRange(30)">30 days</button>
+        <button type="button" id="wRange90" onclick="setWeightRange(90)">90 days</button></div>
+        <div id="weightChart"></div></div>
+      <div class="chartbox"><h3>Last 7 days — calories</h3><div id="kcalChart"></div></div>
+      <div class="chartbox"><h3>Last 7 days — protein</h3><div id="proteinChart"></div></div>
+    </div>
+  </section>
+
 
 
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const APP_VERSION="2026-12-22.1";
+const APP_VERSION="2026-12-22.2";
 // Auto-update: GitHub Pages/browser caches can serve a stale copy after an
 // update. Fetch a fresh copy in the background; if its version differs,
 // reload once to the clean URL (guard prevents reload loops).
@@ -447,7 +505,7 @@ const FOODS=[
 const today=()=>new Date().toISOString().slice(0,10);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const defaultState=()=>({goals:{kcal:2000,protein:120,carbs:250,fat:65,water:3000,weight:""},profile:null,announcements:{},displayName:"",profilePhoto:"",days:{},weights:[],customFoods:[]});
+const defaultState=()=>({goals:{kcal:2000,protein:120,carbs:250,fat:65,water:3000,weight:""},profile:null,announcements:{},displayName:"",profilePhoto:"",days:{},weights:[],customFoods:[],reminders:{enabled:false,breakfast:"09:00",lunch:"14:00",dinner:"21:00",water:"19:00",weighDay:1,weighTime:"08:00"}});
 const GUEST_KEY="fitnessTrackerV1";
 const loadLocal=key=>{try{return JSON.parse(localStorage.getItem(key)||"null");}catch(e){return null;}};
 const guestFresh=!loadLocal(GUEST_KEY);
@@ -533,6 +591,7 @@ function dismissProfileAnnouncement(){
   markProfileAnnouncementDismissed();
   updateProfileAnnouncement();
   renderIdentity();
+  renderProgress();
   persist(); if(currentUser)syncToCloud();
 }
 function tryProfileGoals(){
@@ -692,6 +751,138 @@ async function lookupBarcode(){
   }catch(e){status.textContent="Lookup failed (offline?). Try quick-add instead.";}
 }
 
+
+
+// ================= Progress charts, streaks, reminders =================
+let weightRangeDays=30;
+function setWeightRange(n){weightRangeDays=n;renderProgress();}
+function dateAdd(key,days){const d=new Date(key+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
+function dayTotals(key){const d=state.days[key];if(!d||!d.entries)return{kcal:0,protein:0,logged:false};
+  return d.entries.reduce((t,e)=>({kcal:t.kcal+(+e.kcal||0),protein:t.protein+(+e.protein||0),logged:true}),{kcal:0,protein:0,logged:false});}
+function computeStreaks(todayKey){
+  const logged=k=>dayTotals(k).logged;
+  let cur=0;let cursor=logged(todayKey)?todayKey:dateAdd(todayKey,-1); // grace: today not logged yet
+  while(logged(cursor)){cur++;cursor=dateAdd(cursor,-1);}
+  let longest=0,run=0;const keys=Object.keys(state.days).filter(logged).sort();
+  let prev=null;
+  for(const k of keys){run=(prev&&dateAdd(prev,1)===k)?run+1:1;longest=Math.max(longest,run);prev=k;}
+  return{current:cur,longest:Math.max(longest,cur)};
+}
+function last7Days(todayKey){const out=[];for(let i=6;i>=0;i--){const k=dateAdd(todayKey,-i);out.push({date:k,...dayTotals(k)});}return out;}
+function barChart(days,field,goal,color,unit){
+  const W=320,H=170,padL=38,padB=24,padT=14,iw=W-padL-8,ih=H-padT-padB;
+  const max=Math.max(goal*1.15,...days.map(d=>d[field]),1);
+  const bw=iw/days.length;
+  let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${field} last 7 days">`;
+  const gy=padT+ih-(goal/max)*ih;
+  g+=`<line x1="${padL}" y1="${gy}" x2="${W-8}" y2="${gy}" stroke="#fbbf24" stroke-dasharray="5 4" stroke-width="1.5"><title>Goal ${goal} ${unit}</title></line>`;
+  g+=`<text x="2" y="${gy+4}" fill="#fbbf24" font-size="10">${goal}</text>`;
+  g+=`<text x="2" y="${padT+8}" fill="#b6bcc7" font-size="10">${Math.round(max)}</text>`;
+  days.forEach((d,i)=>{const v=d[field],h=(v/max)*ih,x=padL+i*bw+bw*0.18,y=padT+ih-h;
+    const label=new Date(d.date+"T00:00:00Z").toLocaleDateString(undefined,{weekday:"narrow",timeZone:"UTC"});
+    g+=`<rect x="${x}" y="${y}" width="${bw*0.64}" height="${Math.max(h,v>0?2:0)}" rx="4" fill="${color}"><title>${d.date}: ${Math.round(v)} ${unit}</title></rect>`;
+    g+=`<text x="${x+bw*0.32}" y="${H-8}" fill="#b6bcc7" font-size="11" text-anchor="middle">${label}</text>`;});
+  return g+"</svg>";
+}
+function weightChartSvg(rangeDays){
+  const cutoff=dateAdd(today(),-(rangeDays-1));
+  const pts=(state.weights||[]).filter(w=>w.date>=cutoff&&+w.kg>0).sort((a,b)=>a.date<b.date?-1:1);
+  if(pts.length<2)return `<p class="muted">Log your weight on at least 2 days and your trend line will appear here. ${pts.length?`Latest: ${pts[0].kg} kg on ${pts[0].date}.`:""}</p>`;
+  const W=320,H=180,padL=40,padB=24,padT=14,iw=W-padL-10,ih=H-padT-padB;
+  const target=+state.goals.weight||null;
+  let min=Math.min(...pts.map(p=>+p.kg)),max=Math.max(...pts.map(p=>+p.kg));
+  if(target){min=Math.min(min,target);max=Math.max(max,target);}
+  const span=Math.max(max-min,1);min-=span*0.15;max+=span*0.15;
+  const t0=new Date(cutoff+"T00:00:00Z").getTime(),t1=new Date(today()+"T00:00:00Z").getTime();
+  const X=d=>padL+((new Date(d+"T00:00:00Z").getTime()-t0)/Math.max(t1-t0,1))*iw;
+  const Y=v=>padT+ih-((v-min)/(max-min))*ih;
+  let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight trend">`;
+  g+=`<text x="2" y="${Y(max-span*0.15)+4}" fill="#b6bcc7" font-size="10">${(max-span*0.15).toFixed(1)}</text>`;
+  g+=`<text x="2" y="${Y(min+span*0.15)+4}" fill="#b6bcc7" font-size="10">${(min+span*0.15).toFixed(1)}</text>`;
+  if(target)g+=`<line x1="${padL}" y1="${Y(target)}" x2="${W-10}" y2="${Y(target)}" stroke="#4ade80" stroke-dasharray="5 4"><title>Target ${target} kg</title></line><text x="${W-10}" y="${Y(target)-5}" fill="#4ade80" font-size="10" text-anchor="end">target ${target} kg</text>`;
+  g+=`<polyline fill="none" stroke="#2dd4bf" stroke-width="2.5" points="${pts.map(p=>X(p.date)+","+Y(+p.kg)).join(" ")}"/>`;
+  pts.forEach(p=>{g+=`<circle cx="${X(p.date)}" cy="${Y(+p.kg)}" r="3.5" fill="#38bdf8"><title>${p.date}: ${p.kg} kg</title></circle>`;});
+  g+=`<text x="${padL}" y="${H-8}" fill="#b6bcc7" font-size="10">${cutoff.slice(5)}</text>`;
+  g+=`<text x="${W-10}" y="${H-8}" fill="#b6bcc7" font-size="10" text-anchor="end">${today().slice(5)}</text></svg>`;
+  return g;
+}
+function renderProgress(){
+  if(!$("streakFlame"))return;
+  const tk=today(),st=computeStreaks(tk),days=last7Days(tk);
+  $("streakFlame").textContent=`🔥 ${st.current} day streak`;
+  $("streakLongest").textContent=`Longest: ${st.longest} days`;
+  $("streakBadge").innerHTML=st.current>=30?'<span class="badge">30-day legend 🏆</span>':st.current>=7?'<span class="badge">7-day streak 🎉</span>':"";
+  const sb=$("streakSidebar");if(sb)sb.textContent=st.current>0?`🔥 ${st.current} day logging streak`:"";
+  $("streakDots").innerHTML=days.map(d=>`<span class="dot ${d.logged?"on":""} ${d.date===tk?"today":""}" title="${d.date}${d.logged?" — logged":""}">${new Date(d.date+"T00:00:00Z").toLocaleDateString(undefined,{weekday:"narrow",timeZone:"UTC"})}</span>`).join("");
+  const loggedDays=days.filter(d=>d.logged);
+  const avgK=loggedDays.length?Math.round(loggedDays.reduce((a,d)=>a+d.kcal,0)/loggedDays.length):0;
+  const avgP=loggedDays.length?Math.round(loggedDays.reduce((a,d)=>a+d.protein,0)/loggedDays.length):0;
+  const wk=(state.weights||[]).filter(w=>w.date>=dateAdd(tk,-6)).sort((a,b)=>a.date<b.date?-1:1);
+  const wChange=wk.length>=2?((+wk[wk.length-1].kg)-(+wk[0].kg)):null;
+  $("weekSummary").innerHTML=[
+    [avgK+" kcal","Avg calories / logged day"],[avgP+" g","Avg protein / logged day"],
+    [loggedDays.length+" / 7","Days logged this week"],
+    [wChange===null?"—":(wChange>0?"+":"")+wChange.toFixed(1)+" kg","Weight change this week"]
+  ].map(([v,l])=>`<div class="statbox"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  $("wRange30").classList.toggle("active",weightRangeDays===30);
+  $("wRange90").classList.toggle("active",weightRangeDays===90);
+  $("weightChart").innerHTML=weightChartSvg(weightRangeDays);
+  $("kcalChart").innerHTML=barChart(days,"kcal",+state.goals.kcal||2000,"#4ade80","kcal");
+  $("proteinChart").innerHTML=barChart(days,"protein",+state.goals.protein||120,"#fb7185","g protein");
+  renderReminderSettings();
+}
+// --- Reminders ---
+function reminderSettings(){return Object.assign({enabled:false,breakfast:"09:00",lunch:"14:00",dinner:"21:00",water:"19:00",weighDay:1,weighTime:"08:00"},state.reminders||{});}
+let reminderSettingsRendered=false;
+function renderReminderSettings(){
+  if(!$("remEnabled"))return;
+  const r=reminderSettings();
+  if(document.activeElement&&document.activeElement.id&&document.activeElement.id.startsWith("rem"))return;
+  $("remEnabled").checked=!!r.enabled;$("remBreakfast").value=r.breakfast;$("remLunch").value=r.lunch;
+  $("remDinner").value=r.dinner;$("remWater").value=r.water;$("remWeighDay").value=String(r.weighDay);$("remWeighTime").value=r.weighTime;
+  const perm=("Notification" in window)?Notification.permission:"unsupported";
+  $("remStatus").textContent=!r.enabled?"Reminders are off.":
+    perm==="granted"?"Reminders on — notifications allowed. Keep the app/browser open at reminder times.":
+    perm==="denied"?"Notifications are blocked in this browser, so reminders will show as a banner in the app instead.":
+    "Reminders on — allow notifications when asked, or they will show as a banner in the app.";
+}
+async function saveReminders(){
+  state.reminders={enabled:$("remEnabled").checked,breakfast:$("remBreakfast").value||"09:00",
+    lunch:$("remLunch").value||"14:00",dinner:$("remDinner").value||"21:00",water:$("remWater").value||"19:00",
+    weighDay:+$("remWeighDay").value,weighTime:$("remWeighTime").value||"08:00"};
+  if(state.reminders.enabled&&"Notification" in window&&Notification.permission==="default"){
+    try{await Notification.requestPermission();}catch(e){}
+  }
+  persist();if(currentUser)syncToCloud();renderReminderSettings();
+}
+function fireReminder(key,title,body){
+  const storeKey="ftRemindersFired";let fired={};
+  try{fired=JSON.parse(localStorage.getItem(storeKey)||"{}");}catch(e){}
+  const id=today()+":"+key;if(fired[id])return;fired[id]=1;
+  Object.keys(fired).forEach(k=>{if(!k.startsWith(today()))delete fired[k];});
+  try{localStorage.setItem(storeKey,JSON.stringify(fired));}catch(e){}
+  if("Notification" in window&&Notification.permission==="granted"){
+    try{new Notification(title,{body});return;}catch(e){}
+  }
+  const b=$("reminderBanner");if(b){b.innerHTML=`<strong>${esc(title)}</strong> — ${esc(body)} <button type="button" class="linkbtn" onclick="document.getElementById('reminderBanner').classList.add('hidden')">Dismiss</button>`;b.classList.remove("hidden");}
+}
+function checkReminders(){
+  const r=reminderSettings();if(!r.enabled)return;
+  const now=new Date(),hhmm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+  const d=state.days[today()]||{entries:[],water:0};
+  const mealLogged=m=>d.entries.some(e=>e.meal===m);
+  [["breakfast","Breakfast"],["lunch","Lunch"],["dinner","Dinner"]].forEach(([k,meal])=>{
+    if(hhmm>=r[k]&&!mealLogged(meal))fireReminder(k,"Log your "+meal.toLowerCase(),"You haven't logged "+meal.toLowerCase()+" yet today.");
+  });
+  if(hhmm>=r.water&&(d.water||0)<(+state.goals.water||3000))
+    fireReminder("water","Drink some water",`You're at ${d.water||0} ml of your ${state.goals.water} ml goal.`);
+  if(now.getDay()===+r.weighDay&&hhmm>=r.weighTime){
+    const weekAgo=dateAdd(today(),-6);
+    if(!(state.weights||[]).some(w=>w.date>=weekAgo))
+      fireReminder("weigh","Weekly weigh-in","Log your weight to keep your progress chart up to date.");
+  }
+}
+setInterval(checkReminders,60000);
 
 // ================= Onboarding: profile -> calculated targets =================
 const ACTIVITY_FACTORS={sedentary:1.2,light:1.375,moderate:1.55,active:1.725,veryActive:1.9};
