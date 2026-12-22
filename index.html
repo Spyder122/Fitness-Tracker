@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- APP_VERSION: 2026-12-23.2 -->
+<!-- APP_VERSION: 2026-12-23.3 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -187,6 +187,46 @@
     .content{gap:12px}
   }
 
+
+  /* ---- diary date navigation / selected-day totals ---- */
+  .addingTo{margin:-4px 0 4px;font-weight:600;color:var(--teal)}
+  .dateNav{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:10px;align-items:center;margin:2px 0 10px}
+  .dateNav button{margin:0;min-height:44px;padding:8px 0;font-size:17px}
+  .dateNav button:disabled{cursor:not-allowed;opacity:.32;filter:none}
+  .selectedDateLabel{text-align:center;font-size:16px;font-weight:800;line-height:1.3;min-width:0}
+  .selectedDateSub{text-align:center;color:var(--muted);font-size:12px;line-height:1.35}
+  .dateJump{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:stretch;margin-bottom:12px}
+  .dateJump input{min-width:0;min-height:44px}
+  .dateJump button{margin:0;min-height:44px;padding:10px 16px}
+  .diaryTotals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}
+  .diaryTotals .statbox{min-width:0}
+  .diaryTotals .v{font-size:18px;overflow-wrap:anywhere}
+  .selectedDayActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 8px}
+  .selectedDayActions button{margin:0;min-height:44px;width:100%}
+  .selectedDayExercise{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px;margin-bottom:8px}
+  .selectedDayExercise label{margin-top:0}
+  .selectedDayExercise input,.selectedDayExercise select{min-height:44px}
+  .selectedDayExercise>button{grid-column:1/-1;margin:0;min-height:44px}
+  .mealGroup{margin-top:12px}
+  .mealHead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0 2px;border-bottom:1px solid rgba(255,255,255,.16)}
+  .mealHead strong{color:var(--amber);font-size:15px}
+  .mealHead span{color:var(--muted);font-size:12.5px;text-align:right}
+  .entryActions{display:flex;gap:2px;flex:none}
+  .entryActions .del{min-width:40px}
+  .editEntry{border:1px solid rgba(45,212,191,.45);background:rgba(45,212,191,.07);border-radius:14px;padding:12px;margin:10px 0}
+  .editEntry h3{margin:0 0 4px;font-size:15px}
+  .editEntry .row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .editEntry .btnrow button{min-height:44px}
+  @media(max-width:640px){
+    .dateNav{grid-template-columns:44px minmax(0,1fr) 44px;gap:8px}
+    .dateNav button{min-width:44px;min-height:44px}
+    .selectedDateLabel{font-size:15px}
+    .dateJump{gap:8px}
+    .dateJump button{padding:10px 12px}
+    .diaryTotals{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .diaryTotals .v{font-size:16px}
+    .selectedDayExercise{grid-template-columns:minmax(0,1fr) 88px;gap:8px}
+  }
   .progress .chartgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
   .chartbox h3{margin:6px 0 8px;font-size:15px}
   .chartbox svg{width:100%;height:auto;display:block}
@@ -486,6 +526,7 @@
 
   <section class="card addfood" data-tab="diary">
     <h2>Add food</h2>
+    <p class="addingTo" id="addFoodDateLabel">Adding to: Today</p>
     <label>Search foods</label><input id="search" placeholder="Try roti, chicken, oats…" oninput="renderFoods()">
     <label>Food (per serving)</label><select id="food"></select>
     <div class="row">
@@ -500,6 +541,7 @@
 
   <section class="card barcode" data-tab="diary">
     <h2>Barcode lookup</h2>
+    <p class="addingTo" id="barcodeDateLabel">Adding to: Today</p>
     <p class="muted">Enter the number under a packaged food's barcode. Product data comes from Open Food Facts; check the label before logging.</p>
     <label>Barcode</label><input id="barcode" inputmode="numeric" placeholder="e.g. 3017620422003">
     <div class="row"><div><label>Grams eaten</label><input id="grams" type="number" min="1" value="100"></div>
@@ -508,7 +550,49 @@
     <p class="muted" id="barcodeStatus"></p>
   </section>
 
-  <section class="card diary" data-tab="diary"><h2>Today's diary</h2><ul id="diary"></ul></section>
+  <section class="card diary" data-tab="diary">
+    <h2 id="diaryTitle">Today's diary</h2>
+    <div class="dateNav" aria-label="Diary date navigation">
+      <button type="button" class="secondary" onclick="shiftSelectedDate(-1)" aria-label="Previous day">◀</button>
+      <div>
+        <div class="selectedDateLabel" id="selectedDateLabel">Today</div>
+        <div class="selectedDateSub" id="selectedDateSub"></div>
+      </div>
+      <button type="button" class="secondary" id="nextDayBtn" onclick="shiftSelectedDate(1)" aria-label="Next day">▶</button>
+    </div>
+    <div class="dateJump">
+      <input type="date" id="diaryDatePicker" aria-label="Jump to diary date" onchange="setSelectedDate(this.value)">
+      <button type="button" class="secondary" onclick="goToToday()">Today</button>
+    </div>
+    <div class="diaryTotals" id="diaryTotals" aria-live="polite"></div>
+    <div class="selectedDayActions">
+      <button type="button" class="secondary" onclick="addWaterToSelected(250)">+ 250 ml water</button>
+      <button type="button" class="secondary" onclick="document.getElementById('selectedExercise').scrollIntoView({behavior:'smooth',block:'center'})">Log exercise below</button>
+    </div>
+    <div class="selectedDayExercise">
+      <div><label for="selectedExercise">Exercise for this day</label>
+        <select id="selectedExercise"><option value="10">Running</option><option value="7">Cycling</option><option value="6">Weight training</option><option value="4">Walking</option></select></div>
+      <div><label for="selectedMinutes">Minutes</label><input id="selectedMinutes" type="number" min="1" value="30"></div>
+      <button type="button" class="secondary" onclick="addExerciseToSelected()">Log exercise for this day</button>
+    </div>
+    <div class="editEntry hidden" id="editEntryForm">
+      <h3>Edit entry</h3>
+      <label for="editName">Food name</label><input id="editName">
+      <div class="row">
+        <div><label for="editMeal">Meal</label><select id="editMeal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select></div>
+        <div><label for="editKcal">Calories (kcal)</label><input id="editKcal" type="number" min="0" step="1"></div>
+        <div><label for="editProtein">Protein (g)</label><input id="editProtein" type="number" min="0" step="0.1"></div>
+        <div><label for="editCarbs">Carbs (g)</label><input id="editCarbs" type="number" min="0" step="0.1"></div>
+        <div><label for="editFat">Fat (g)</label><input id="editFat" type="number" min="0" step="0.1"></div>
+      </div>
+      <p class="muted" id="editEntryError" role="alert"></p>
+      <div class="btnrow">
+        <button type="button" onclick="saveEditEntry()">Save changes</button>
+        <button type="button" class="secondary" onclick="cancelEditEntry()">Cancel</button>
+      </div>
+    </div>
+    <div id="diary"></div>
+  </section>
 
   <section class="card weight" data-tab="progress">
     <h2>Weight</h2>
@@ -554,7 +638,7 @@
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const APP_VERSION="2026-12-23.2";
+const APP_VERSION="2026-12-23.3";
 // Auto-update: GitHub Pages/browser caches can serve a stale copy after an
 // update. Fetch a fresh copy in the background; if its version differs,
 // reload once to the clean URL (guard prevents reload loops).
@@ -610,6 +694,46 @@ const FOODS=[
 ["Biryani, chicken (1 plate)",550,28,62,20],["Maggi noodles (1 pack)",380,8,55,14],["Tea with milk & sugar (1 cup)",70,2,11,2]
 ];
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}; // local date, not UTC
+// Diary browsing: selectedDate is UI-only state (never synced). All date
+// keys are local YYYY-MM-DD; parsing/shifting uses local calendar dates so
+// there is no UTC off-by-one around midnight.
+let selectedDate=today();
+let editingEntryIndex=-1, editingEntryDate="";
+function dateKeyFromLocal(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function parseDateKey(key){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key||""));
+  if(!m)return null;
+  const d=new Date(+m[1],+m[2]-1,+m[3]);
+  return dateKeyFromLocal(d)===key?d:null; // rejects e.g. 2026-02-31
+}
+function isValidDateKey(key){return !!parseDateKey(key);}
+function shiftDateKey(key,days){
+  const d=parseDateKey(key)||parseDateKey(today());
+  d.setDate(d.getDate()+days); // local calendar arithmetic: month/year safe
+  return dateKeyFromLocal(d);
+}
+function clampDiaryDate(key){
+  const tk=today();
+  if(!isValidDateKey(key)||key>tk)return tk; // never browse the future
+  return key;
+}
+function formatDiaryDate(key){
+  const d=parseDateKey(key);if(!d)return key;
+  return d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+}
+function diaryDateLabel(key){
+  if(key===today())return "Today";
+  if(key===shiftDateKey(today(),-1))return "Yesterday";
+  return formatDiaryDate(key);
+}
+function setSelectedDate(key){
+  selectedDate=clampDiaryDate(key);
+  editingEntryIndex=-1;editingEntryDate="";
+  const st=document.getElementById("barcodeStatus");if(st)st.textContent="";
+  render();
+}
+function shiftSelectedDate(days){setSelectedDate(shiftDateKey(selectedDate,days));}
+function goToToday(){setSelectedDate(today());}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const defaultState=()=>({goals:{kcal:2000,protein:120,carbs:250,fat:65,water:3000,weight:""},profile:null,announcements:{},displayName:"",profilePhoto:"",days:{},weights:[],customFoods:[],reminders:{enabled:false,breakfast:"09:00",lunch:"14:00",dinner:"21:00",water:"19:00",weighDay:1,weighTime:"08:00"}});
@@ -628,7 +752,19 @@ const loadLocal=key=>{try{return JSON.parse(localStorage.getItem(key)||"null");}
 const guestFresh=!loadLocal(GUEST_KEY);
 let currentUser=null;               // Supabase user when logged in, else null (guest)
 let state=mergeState(loadLocal(GUEST_KEY));
-const day=()=>{const d=state.days[today()]??={entries:[],water:0,burned:0};if(!Array.isArray(d.entries))d.entries=[];d.water=+d.water||0;d.burned=+d.burned||0;return d;};
+function normalizeDay(d){
+  if(!d||typeof d!=="object")d={entries:[],water:0,burned:0};
+  if(!Array.isArray(d.entries))d.entries=[];
+  d.water=+d.water||0;d.burned=+d.burned||0;
+  return d;
+}
+function dayFor(key){return state.days[key]=normalizeDay(state.days[key]);}
+function peekDay(key){ // read without creating an empty day just by browsing
+  const d=state.days[key];
+  return d?normalizeDay(d):{entries:[],water:0,burned:0};
+}
+const day=()=>dayFor(today()); // Today dashboard always uses the real today
+const selectedDay=()=>peekDay(selectedDate);
 const localKey=()=>currentUser?GUEST_KEY+":"+currentUser.id:GUEST_KEY;
 
 // --- Supabase client (null in guest/unconfigured mode) ---
@@ -841,7 +977,62 @@ function renderFoods(){
   $("food").innerHTML=FOODS.map((f,i)=>[f,i]).filter(([f])=>f[0].toLowerCase().includes(q))
     .map(([f,i])=>`<option value="${i}">${f[0]} — ${f[1]} kcal, ${f[2]}g protein</option>`).join("");
 }
-function totals(){return day().entries.reduce((t,e)=>({kcal:t.kcal+e.kcal,protein:t.protein+e.protein,carbs:t.carbs+e.carbs,fat:t.fat+e.fat}),{kcal:0,protein:0,carbs:0,fat:0});}
+function totalsFor(d){
+  return (d.entries||[]).reduce((t,e)=>({kcal:t.kcal+(+e.kcal||0),protein:t.protein+(+e.protein||0),
+    carbs:t.carbs+(+e.carbs||0),fat:t.fat+(+e.fat||0)}),{kcal:0,protein:0,carbs:0,fat:0});
+}
+function totals(){return totalsFor(day());}
+function remainingText(value,goal,unit){
+  const left=Math.round(goal-value);
+  return left>=0?left+" "+unit+" left":Math.abs(left)+" "+unit+" over";
+}
+function renderDiary(){
+  selectedDate=clampDiaryDate(selectedDate);
+  const isToday=selectedDate===today();
+  const d=selectedDay(),t=totalsFor(d),g=state.goals;
+  const label=diaryDateLabel(selectedDate),full=formatDiaryDate(selectedDate);
+  $("diaryTitle").textContent=isToday?"Today's diary":"Diary — "+full;
+  $("selectedDateLabel").textContent=label;
+  $("selectedDateSub").textContent=isToday?full:"Viewing a previous day — changes save to this date";
+  $("nextDayBtn").disabled=isToday;
+  const picker=$("diaryDatePicker");
+  picker.max=today();
+  if(document.activeElement!==picker)picker.value=selectedDate;
+  const adding="Adding to: "+(isToday?"Today ("+full+")":label+" ("+full+")");
+  $("addFoodDateLabel").textContent=adding;
+  $("barcodeDateLabel").textContent=adding;
+  const kcalLeft=Math.round(g.kcal-t.kcal+d.burned);
+  $("diaryTotals").innerHTML=[
+    [Math.round(t.kcal)+" / "+g.kcal+" kcal",kcalLeft>=0?kcalLeft+" kcal remaining":"Calories · "+Math.abs(kcalLeft)+" kcal over"],
+    [Math.round(t.protein)+" / "+g.protein+" g","Protein · "+remainingText(t.protein,g.protein,"g")],
+    [Math.round(t.carbs)+" / "+g.carbs+" g","Carbs · "+remainingText(t.carbs,g.carbs,"g")],
+    [Math.round(t.fat)+" / "+g.fat+" g","Fat · "+remainingText(t.fat,g.fat,"g")],
+    [d.water+" / "+g.water+" ml","Water · "+remainingText(d.water,g.water,"ml")],
+    [d.burned+" kcal","Exercise burned"]
+  ].map(([v,l])=>`<div class="statbox"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  const editForm=$("editEntryForm");
+  if(editingEntryDate!==selectedDate||editingEntryIndex<0||editingEntryIndex>=d.entries.length){
+    editingEntryIndex=-1;editingEntryDate="";
+    editForm.classList.add("hidden");
+  }else editForm.classList.remove("hidden");
+  if(!d.entries.length){
+    $("diary").innerHTML='<p class="muted">'+(isToday?"Nothing logged yet today.":"Nothing logged this day.")+'</p>';
+    return;
+  }
+  const mealOrder=["Breakfast","Lunch","Dinner","Snacks"];
+  const meals=[...mealOrder.filter(m=>d.entries.some(e=>e.meal===m)),
+    ...[...new Set(d.entries.map(e=>e.meal||"Snacks"))].filter(m=>!mealOrder.includes(m))];
+  $("diary").innerHTML=meals.map(meal=>{
+    const items=d.entries.map((e,i)=>[e,i]).filter(([e])=>(e.meal||"Snacks")===meal);
+    const mt=totalsFor({entries:items.map(([e])=>e)});
+    return `<div class="mealGroup"><div class="mealHead"><strong>${esc(meal)}</strong>`+
+      `<span>${Math.round(mt.kcal)} kcal · ${Math.round(mt.protein)}g protein · ${Math.round(mt.carbs)}g carbs · ${Math.round(mt.fat)}g fat</span></div><ul>`+
+      items.map(([e,i])=>`<li><span>${esc(e.name)}<br><span class="muted">${Math.round(+e.kcal||0)} kcal · ${Math.round(+e.protein||0)}g protein · ${Math.round(+e.carbs||0)}g carbs · ${Math.round(+e.fat||0)}g fat</span></span>`+
+        `<span class="entryActions"><button class="del" onclick="startEditEntry(${i})" aria-label="Edit ${esc(e.name)}">Edit</button>`+
+        `<button class="del" onclick="removeEntry(${i})" aria-label="Remove ${esc(e.name)}">✕</button></span></li>`).join("")+
+      `</ul></div>`;
+  }).join("");
+}
 function render(){
   const d=day(),t=totals(),g=state.goals;
   $("remaining").textContent=Math.round(g.kcal-t.kcal+d.burned)+" kcal";
@@ -855,10 +1046,7 @@ function render(){
     const frac=g.kcal>0?Math.max(0,Math.min(1,net/g.kcal)):0;
     ring.style.strokeDasharray=C;ring.style.strokeDashoffset=(C*(1-frac)).toFixed(1);
     ring.style.stroke=net>g.kcal?"#fb7185":"url(#calRingGrad)";}
-  $("diary").innerHTML=d.entries.length?d.entries.map((e,i)=>
-    `<li><span><strong>${esc(e.meal)}</strong> · ${esc(e.name)}<br><span class="muted">${Math.round(e.kcal)} kcal · ${Math.round(e.protein)}g protein</span></span>
-     <button class="del" onclick="removeEntry(${i})" aria-label="Remove">✕</button></li>`).join("")
-    :'<li class="muted">Nothing logged yet today.</li>';
+  renderDiary(); // diary card follows selectedDate; dashboard above stays on today
   $("weights").innerHTML=state.weights.slice(-7).reverse().map(w=>`<li><span>${esc(w.date)}</span><strong>${esc(w.kg)} kg</strong></li>`).join("");
   const ps=$("profileSummary");if(ps)ps.textContent=state.profile?`Profile: ${state.profile.age}y, ${state.profile.sex}, ${state.profile.weight} kg, ${state.profile.height} cm, ${state.profile.activity}, goal: ${state.profile.goal}.`:"No profile yet — use Edit profile to calculate targets from your age, weight, height and activity.";
   [["gKcal",g.kcal],["gProtein",g.protein],["gCarbs",g.carbs],["gFat",g.fat],["gWater",g.water],["gWeight",g.weight]].forEach(([id,v])=>{const el=$(id);if(el&&document.activeElement!==el)el.value=v;});
@@ -867,14 +1055,58 @@ function render(){
   renderProgress();
   persist();
 }
-function pushEntry(e){day().entries.push(e);render();}
+function pushEntry(e,key){dayFor(key||selectedDate).entries.push(e);render();}
 function addFood(){const f=FOODS[+$("food").value],s=+$("servings").value;if(!f||!(s>0))return;
   pushEntry({meal:$("meal").value,name:`${f[0]} × ${s}`,kcal:f[1]*s,protein:f[2]*s,carbs:f[3]*s,fat:f[4]*s});}
 function quickAdd(){const kcal=+$("quickKcal").value;if(!(kcal>0))return;
   pushEntry({meal:$("meal").value,name:$("quickName").value||"Quick add",kcal,protein:0,carbs:0,fat:0});}
-function removeEntry(i){day().entries.splice(i,1);render();}
-function addWater(ml){day().water+=ml;render();}
-function addExercise(){const mins=+$("minutes").value;if(!(mins>0))return;day().burned+=Math.round((+$("exercise").value)*mins);render();}
+function removeEntry(i){
+  dayFor(selectedDate).entries.splice(i,1);
+  editingEntryIndex=-1;editingEntryDate="";
+  render();
+}
+function startEditEntry(i){
+  const e=selectedDay().entries[i];if(!e)return;
+  editingEntryIndex=i;editingEntryDate=selectedDate;
+  $("editName").value=e.name||"";
+  $("editMeal").value=["Breakfast","Lunch","Dinner","Snacks"].includes(e.meal)?e.meal:"Snacks";
+  $("editKcal").value=Math.round(+e.kcal||0);
+  $("editProtein").value=+e.protein||0;
+  $("editCarbs").value=+e.carbs||0;
+  $("editFat").value=+e.fat||0;
+  $("editEntryError").textContent="";
+  renderDiary();
+  $("editEntryForm").scrollIntoView({behavior:"smooth",block:"nearest"});
+  $("editName").focus();
+}
+function cancelEditEntry(){
+  editingEntryIndex=-1;editingEntryDate="";
+  renderDiary();
+}
+function saveEditEntry(){
+  if(editingEntryDate!==selectedDate)return cancelEditEntry();
+  const d=dayFor(selectedDate),e=d.entries[editingEntryIndex];
+  if(!e)return cancelEditEntry();
+  const name=$("editName").value.trim();
+  const kcal=+$("editKcal").value,protein=+$("editProtein").value,
+        carbs=+$("editCarbs").value,fat=+$("editFat").value;
+  if(!name||!(kcal>=0)||!(protein>=0)||!(carbs>=0)||!(fat>=0)){
+    $("editEntryError").textContent="Enter a name and numbers of 0 or more.";
+    return;
+  }
+  Object.assign(e,{meal:$("editMeal").value,name,kcal,protein,carbs,fat});
+  editingEntryIndex=-1;editingEntryDate="";
+  render(); // also refreshes streak/charts if a past day changed
+}
+function addWaterFor(key,ml){dayFor(key).water+=ml;render();}
+function addWater(ml){addWaterFor(today(),ml);} // Today card always logs today
+function addWaterToSelected(ml){addWaterFor(selectedDate,ml);}
+function addExerciseFor(key,rate,mins){
+  if(!(mins>0)||!(rate>0))return;
+  dayFor(key).burned+=Math.round(rate*mins);render();
+}
+function addExercise(){addExerciseFor(today(),+$("exercise").value,+$("minutes").value);}
+function addExerciseToSelected(){addExerciseFor(selectedDate,+$("selectedExercise").value,+$("selectedMinutes").value);}
 function addWeight(){const kg=+$("weight").value;if(!(kg>=20&&kg<=500))return;
   state.weights=state.weights.filter(w=>w.date!==today());state.weights.push({date:today(),kg});render();}
 const posOr=(v,d)=>{v=+v;return v>0?v:d;};
@@ -884,6 +1116,7 @@ async function lookupBarcode(){
   const code=$("barcode").value.trim(),grams=+$("grams").value,status=$("barcodeStatus");
   if(!code){status.textContent="Enter a barcode first.";return;}
   if(!(grams>0)){status.textContent="Enter grams eaten (more than 0).";return;}
+  const targetDate=selectedDate; // entry goes to the day selected when lookup started
   status.textContent="Looking up…";
   try{
     const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`);
@@ -891,8 +1124,8 @@ async function lookupBarcode(){
     if(!n||n["energy-kcal_100g"]==null){status.textContent="Product not found — try quick-add instead.";return;}
     const f=grams/100;
     pushEntry({meal:$("barcodeMeal").value,name:`${p.product_name||"Packaged food"} (${grams} g)`,
-      kcal:n["energy-kcal_100g"]*f,protein:(n.proteins_100g||0)*f,carbs:(n.carbohydrates_100g||0)*f,fat:(n.fat_100g||0)*f});
-    status.textContent=`Added ${p.product_name||"product"} — check it against the label.`;
+      kcal:n["energy-kcal_100g"]*f,protein:(n.proteins_100g||0)*f,carbs:(n.carbohydrates_100g||0)*f,fat:(n.fat_100g||0)*f},targetDate);
+    status.textContent=`Added ${p.product_name||"product"} to ${diaryDateLabel(targetDate)} (${formatDiaryDate(targetDate)}) — check it against the label.`;
   }catch(e){status.textContent="Lookup failed (offline?). Try quick-add instead.";}
 }
 
