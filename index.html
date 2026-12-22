@@ -204,21 +204,21 @@
         <div class="identityName" id="identityName">Guest</div>
         <div class="identityEmail" id="identityEmail">Log in to sync across devices</div>
         <button type="button" class="linkbtn" id="editProfileBtn" onclick="editProfile()">Edit profile</button>
-        <div id="profileEditControls" class="hidden">
-        <div class="photoRow">
-          <button type="button" class="secondary" onclick="document.getElementById('photoInput').click()">Change photo</button>
-          <button type="button" class="secondary hidden" id="removePhotoBtn" onclick="removePhoto()">Remove photo</button>
-        </div>
-        <input id="photoInput" type="file" accept="image/*" class="hidden" onchange="changePhoto(event)">
-        <p class="muted hidden" id="photoError" style="color:var(--coral)"></p>
       </div>
     </div>
-    <label>Display name</label>
-    <div class="row" style="grid-template-columns:1fr auto;align-items:end">
-      <input id="displayNameInput" type="text" maxlength="40" placeholder="Your name">
-      <button type="button" class="secondary" style="margin-top:0" onclick="saveDisplayName()">Save name</button>
-    </div>
-    <button type="button" class="linkbtn" onclick="cancelEditProfile()">Cancel</button>
+    <div id="profileEditControls" class="hidden">
+      <div class="photoRow">
+        <button type="button" class="secondary" onclick="document.getElementById('photoInput').click()">Change photo</button>
+        <button type="button" class="secondary hidden" id="removePhotoBtn" onclick="removePhoto()">Remove photo</button>
+      </div>
+      <input id="photoInput" type="file" accept="image/*" class="hidden" onchange="changePhoto(event)">
+      <p class="muted hidden" id="photoError" style="color:var(--coral)"></p>
+      <label>Display name</label>
+      <div class="row" style="grid-template-columns:1fr auto;align-items:end">
+        <input id="displayNameInput" type="text" maxlength="40" placeholder="Your name">
+        <button type="button" class="secondary" style="margin-top:0" onclick="saveDisplayName()">Save name</button>
+      </div>
+      <button type="button" class="linkbtn" onclick="cancelEditProfile()">Cancel</button>
     </div>
     </section>
     <button type="button" id="panelToggle" class="secondary" onclick="togglePanel()" aria-expanded="false">Account &amp; goals ▾</button>
@@ -538,6 +538,15 @@ const AVATAR_GRADIENTS=[
   "linear-gradient(135deg,#a78bfa,#f472b6)","linear-gradient(135deg,#2dd4bf,#38bdf8)",
   "linear-gradient(135deg,#fb923c,#fb7185)","linear-gradient(135deg,#4ade80,#2dd4bf)",
   "linear-gradient(135deg,#fbbf24,#fb923c)","linear-gradient(135deg,#38bdf8,#a78bfa)"];
+// Single source of truth: Edit profile button and edit form are never
+// visible at the same time. Sets hidden class AND inline display together.
+function updateProfileEditVisibility(){
+  const loading=!!(currentUser&&!userStateLoaded);
+  const showForm=!loading&&(profileEditing||(!state.displayName&&!profileFormDismissed));
+  const form=$("profileEditControls"),btn=$("editProfileBtn");
+  if(form){form.classList.toggle("hidden",!showForm);form.style.display=showForm?"":"none";}
+  if(btn){const showBtn=!showForm&&!loading;btn.classList.toggle("hidden",!showBtn);btn.style.display=showBtn?"":"none";}
+}
 function renderIdentity(){
   const box=$("avatarBox"); if(!box)return;
   const name=displayName(),email=currentUser?currentUser.email:"";
@@ -553,9 +562,7 @@ function renderIdentity(){
   $("removePhotoBtn").classList.toggle("hidden",!state.profilePhoto);
   const inp=$("displayNameInput");
   if(inp&&document.activeElement!==inp)inp.value=state.displayName||"";
-  const showForm=!(currentUser&&!userStateLoaded)&&(profileEditing||(!state.displayName&&!profileFormDismissed));
-  $("profileEditControls").classList.toggle("hidden",!showForm);
-  $("editProfileBtn").classList.toggle("hidden",showForm||(currentUser&&!userStateLoaded));
+  updateProfileEditVisibility();
 }
 function editProfile(){
   profileEditing=true;renderIdentity();
