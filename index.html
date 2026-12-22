@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fitness Tracker</title>
+<style>
+  :root{color-scheme:dark;--bg:#000;--card:#161616;--line:#2a2a2a;--text:#f5f5f5;--muted:#a3a3a3;--green:#4ade80;--coral:#fb7185;--blue:#38bdf8;--amber:#fbbf24}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  main{max-width:760px;margin:0 auto;padding:20px 16px 48px}h1{margin:4px 0 2px;font-size:28px}h2{font-size:17px;margin:0 0 12px}
+  .sub{color:var(--muted);margin:0 0 18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+  .big{font-size:34px;font-weight:750}.label{color:var(--muted);font-size:13px}.bar{height:8px;background:#262626;border-radius:99px;overflow:hidden;margin-top:8px}
+  .bar i{display:block;height:100%;background:var(--green);width:0}.bar.protein i{background:var(--coral)}.bar.carbs i{background:var(--amber)}.bar.fat i{background:var(--blue)}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}input,select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#0a0a0a;color:var(--text);font-size:16px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}button{border:0;border-radius:11px;padding:12px 16px;background:var(--green);color:#052e12;font-weight:700;font-size:15px;cursor:pointer;margin-top:14px}
+  button.secondary{background:#262626;color:var(--text)}ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  li:last-child{border-bottom:0}.muted{color:var(--muted);font-size:13px}.del{background:none;color:var(--coral);margin:0;padding:2px 6px}
+  @media(max-width:520px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Fitness Tracker</h1>
+  <p class="sub">Food, macros, water, exercise and weight — saved privately in your browser.</p>
+
+  <section class="card">
+    <div class="label">Calories remaining today</div>
+    <div class="big" id="remaining">–</div>
+    <div class="muted" id="equation"></div>
+    <div id="macros"></div>
+  </section>
+
+  <section class="grid">
+    <div class="card"><div class="label">Water</div><div class="big" id="water">0 ml</div>
+      <button class="secondary" onclick="addWater(250)">+ 250 ml glass</button></div>
+    <div class="card"><div class="label">Exercise burned</div><div class="big" id="burned">0 kcal</div>
+      <label>Activity</label><select id="exercise"><option value="10">Running</option><option value="7">Cycling</option><option value="6">Weight training</option><option value="4">Walking</option></select>
+      <label>Minutes</label><input id="minutes" type="number" min="1" value="30">
+      <button class="secondary" onclick="addExercise()">Log exercise</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Add food</h2>
+    <label>Search foods</label><input id="search" placeholder="Try roti, chicken, oats…" oninput="renderFoods()">
+    <label>Food (per serving)</label><select id="food"></select>
+    <div class="row">
+      <div><label>Meal</label><select id="meal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select></div>
+      <div><label>Servings</label><input id="servings" type="number" min="0.25" step="0.25" value="1"></div>
+    </div>
+    <button onclick="addFood()">Add to diary</button>
+    <label>Or quick-add calories</label>
+    <div class="row"><input id="quickName" placeholder="Food name"><input id="quickKcal" type="number" min="1" placeholder="kcal"></div>
+    <button class="secondary" onclick="quickAdd()">Quick add</button>
+  </section>
+
+  <section class="card">
+    <h2>Barcode lookup</h2>
+    <p class="muted">Enter the number under a packaged food's barcode. Product data comes from Open Food Facts; check the label before logging.</p>
+    <label>Barcode</label><input id="barcode" inputmode="numeric" placeholder="e.g. 3017620422003">
+    <div class="row"><div><label>Grams eaten</label><input id="grams" type="number" min="1" value="100"></div>
+    <div><label>Meal</label><select id="barcodeMeal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snacks</option></select></div></div>
+    <button class="secondary" onclick="lookupBarcode()">Look up &amp; add</button>
+    <p class="muted" id="barcodeStatus"></p>
+  </section>
+
+  <section class="card"><h2>Today's diary</h2><ul id="diary"></ul></section>
+
+  <section class="card">
+    <h2>Weight</h2>
+    <div class="row"><input id="weight" type="number" step="0.1" min="20" placeholder="Weight in kg">
+    <button class="secondary" style="margin-top:0" onclick="addWeight()">Log weight</button></div>
+    <ul id="weights" style="margin-top:10px"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Daily goals</h2>
+    <div class="row">
+      <div><label>Calories (kcal)</label><input id="gKcal" type="number"></div>
+      <div><label>Protein (g)</label><input id="gProtein" type="number"></div>
+      <div><label>Carbs (g)</label><input id="gCarbs" type="number"></div>
+      <div><label>Fat (g)</label><input id="gFat" type="number"></div>
+      <div><label>Water (ml)</label><input id="gWater" type="number"></div>
+      <div><label>Target weight (kg)</label><input id="gWeight" type="number" step="0.1"></div>
+    </div>
+    <button onclick="saveGoals()">Save goals</button>
+  </section>
+</main>
+<script>
+// name, kcal, protein, carbs, fat — per serving, approximate values
+const FOODS=[
+["Roti (1)",104,3,18,3],["Cooked rice (1 cup)",205,4,45,0],["Dal (1 cup)",180,9,28,4],
+["Chicken curry (1 cup)",280,28,8,15],["Boiled egg (1)",78,6,1,5],["Egg curry (1 cup)",220,13,6,16],
+["Oats (40 g dry)",150,5,27,3],["Milk (250 ml)",150,8,12,8],["Curd (150 g)",90,5,7,4],
+["Paneer (100 g)",265,18,4,20],["Banana (1)",105,1,27,0],["Peanut butter (1 tbsp)",95,4,3,8],
+["Roasted chana (50 g)",190,9,30,3],["Whey protein (1 scoop)",120,24,3,2],["Soya chunks (50 g dry)",173,26,17,1],
+["Idli (2)",120,4,24,1],["Dosa (1)",170,4,28,5],["Poha (1 cup)",220,4,40,5],
+["Upma (1 cup)",210,5,34,6],["Paratha (1)",260,5,36,11],["Sabzi (1 cup)",140,4,16,7],
+["Rajma (1 cup)",230,13,38,3],["Chole (1 cup)",270,12,40,7],["Fish curry (1 cup)",240,26,6,12],
+["Mutton curry (1 cup)",330,25,6,23],["Bread (2 slices)",160,6,30,2],["Butter (1 tbsp)",100,0,0,12],
+["Cheese slice (1)",60,4,1,5],["Apple (1)",95,0,25,0],["Mango (1 cup)",100,1,25,1],
+["Almonds (28 g)",164,6,6,14],["Peanuts (28 g)",161,7,5,14],["Protein bar (1)",210,20,22,7],
+["Biryani, chicken (1 plate)",550,28,62,20],["Maggi noodles (1 pack)",380,8,55,14],["Tea with milk & sugar (1 cup)",70,2,11,2]
+];
+const today=()=>new Date().toISOString().slice(0,10);
+let state=JSON.parse(localStorage.getItem("fitnessTrackerV1")||"null")||
+ {goals:{kcal:2000,protein:120,carbs:250,fat:65,water:3000,weight:""},days:{},weights:[]};
+const day=()=>state.days[today()]??={entries:[],water:0,burned:0};
+const save=()=>localStorage.setItem("fitnessTrackerV1",JSON.stringify(state));
+const $=id=>document.getElementById(id);
+function renderFoods(){
+  const q=$("search").value.toLowerCase();
+  $("food").innerHTML=FOODS.map((f,i)=>[f,i]).filter(([f])=>f[0].toLowerCase().includes(q))
+    .map(([f,i])=>`<option value="${i}">${f[0]} — ${f[1]} kcal, ${f[2]}g protein</option>`).join("");
+}
+function totals(){return day().entries.reduce((t,e)=>({kcal:t.kcal+e.kcal,protein:t.protein+e.protein,carbs:t.carbs+e.carbs,fat:t.fat+e.fat}),{kcal:0,protein:0,carbs:0,fat:0});}
+function render(){
+  const d=day(),t=totals(),g=state.goals;
+  $("remaining").textContent=Math.round(g.kcal-t.kcal+d.burned)+" kcal";
+  $("equation").textContent=`Goal ${g.kcal} − food ${Math.round(t.kcal)} + exercise ${d.burned}`;
+  $("macros").innerHTML=[["Protein",t.protein,g.protein,"protein"],["Carbs",t.carbs,g.carbs,"carbs"],["Fat",t.fat,g.fat,"fat"]]
+    .map(([n,v,goal,c])=>`<label>${n}: ${Math.round(v)} / ${goal} g</label><div class="bar ${c}"><i style="width:${Math.min(100,v/goal*100)}%"></i></div>`).join("");
+  $("water").textContent=d.water+" ml"; $("burned").textContent=d.burned+" kcal";
+  $("diary").innerHTML=d.entries.length?d.entries.map((e,i)=>
+    `<li><span><strong>${e.meal}</strong> · ${e.name}<br><span class="muted">${Math.round(e.kcal)} kcal · ${Math.round(e.protein)}g protein</span></span>
+     <button class="del" onclick="removeEntry(${i})" aria-label="Remove">✕</button></li>`).join("")
+    :'<li class="muted">Nothing logged yet today.</li>';
+  $("weights").innerHTML=state.weights.slice(-7).reverse().map(w=>`<li><span>${w.date}</span><strong>${w.kg} kg</strong></li>`).join("");
+  $("gKcal").value=g.kcal;$("gProtein").value=g.protein;$("gCarbs").value=g.carbs;$("gFat").value=g.fat;$("gWater").value=g.water;$("gWeight").value=g.weight;
+  save();
+}
+function pushEntry(e){day().entries.push(e);render();}
+function addFood(){const f=FOODS[+$("food").value],s=+$("servings").value||1;
+  pushEntry({meal:$("meal").value,name:`${f[0]} × ${s}`,kcal:f[1]*s,protein:f[2]*s,carbs:f[3]*s,fat:f[4]*s});}
+function quickAdd(){const kcal=+$("quickKcal").value;if(!kcal)return;
+  pushEntry({meal:$("meal").value,name:$("quickName").value||"Quick add",kcal,protein:0,carbs:0,fat:0});}
+function removeEntry(i){day().entries.splice(i,1);render();}
+function addWater(ml){day().water+=ml;render();}
+function addExercise(){day().burned+=Math.round((+$("exercise").value)*(+$("minutes").value||0));render();}
+function addWeight(){const kg=+$("weight").value;if(!kg)return;
+  state.weights=state.weights.filter(w=>w.date!==today());state.weights.push({date:today(),kg});render();}
+function saveGoals(){state.goals={kcal:+$("gKcal").value||2000,protein:+$("gProtein").value||120,carbs:+$("gCarbs").value||250,
+  fat:+$("gFat").value||65,water:+$("gWater").value||3000,weight:$("gWeight").value};render();}
+async function lookupBarcode(){
+  const code=$("barcode").value.trim(),grams=+$("grams").value||100,status=$("barcodeStatus");
+  if(!code){status.textContent="Enter a barcode first.";return;}
+  status.textContent="Looking up…";
+  try{
+    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`);
+    const j=await r.json(),p=j.product,n=p&&p.nutriments;
+    if(!n||n["energy-kcal_100g"]==null){status.textContent="Product not found — try quick-add instead.";return;}
+    const f=grams/100;
+    pushEntry({meal:$("barcodeMeal").value,name:`${p.product_name||"Packaged food"} (${grams} g)`,
+      kcal:n["energy-kcal_100g"]*f,protein:(n.proteins_100g||0)*f,carbs:(n.carbohydrates_100g||0)*f,fat:(n.fat_100g||0)*f});
+    status.textContent=`Added ${p.product_name||"product"} — check it against the label.`;
+  }catch(e){status.textContent="Lookup failed (offline?). Try quick-add instead.";}
+}
+renderFoods();render();
+</script>
+</body>
+</html>
